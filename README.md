@@ -19,15 +19,18 @@
   <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react" alt="React" />
   <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite" alt="Vite" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Hono-E36002?style=flat-square&logo=hono&logoColor=white" alt="Hono" />
-  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=flat-square&logo=vitest" alt="Vitest" />
-  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright" />
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask" alt="Flask" />
+  <img src="https://img.shields.io/badge/Gunicorn-499848?style=flat-square&logo=gunicorn&logoColor=white" alt="Gunicorn" />
+  <img src="https://img.shields.io/badge/Pydantic-E92063?style=flat-square&logo=pydantic&logoColor=white" alt="Pydantic" />
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Testing-Vitest-6E9F18?style=flat-square&logo=vitest" alt="Vitest" />
+  <img src="https://img.shields.io/badge/Testing-Playwright-2EAD33?style=flat-square&logo=playwright" alt="Playwright" />
+  <img src="https://img.shields.io/badge/Testing-pytest-0A9EDC?style=flat-square&logo=pytest" alt="pytest" />
+  <img src="https://img.shields.io/badge/Deployment-Containerised-2496ED?style=flat-square&logo=docker" alt="Containerised Deployment" />
   <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=flat-square" alt="Development Status" />
-  <img src="https://img.shields.io/badge/Deployment-Containerised-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Containerised Deployment" />
-  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT Licence" />
 </p>
 
 ---
@@ -36,15 +39,15 @@
 
 AutoLab is an AI-assisted intelligent systems simulation platform designed for modelling, configuring, executing and analysing interconnected and distributed systems.
 
-It provides an interactive engineering environment in which users can define system components, establish network relationships, configure operating conditions and conduct controlled simulation experiments.
+It provides an interactive engineering environment for defining system components, establishing network relationships, configuring operating conditions and conducting controlled simulation experiments.
 
 AutoLab combines visual system modelling with a deterministic discrete-event simulation engine and AI-assisted scenario authoring.
 
-The platform deliberately separates artificial intelligence from simulation execution. Gemini assists with translating natural-language descriptions into structured scenarios and analysing simulation results, while the simulation engine independently executes validated scenarios.
+The platform separates artificial intelligence from simulation execution. Google Gemini assists with translating natural-language descriptions into structured scenarios and analysing simulation results, while the simulation engine independently executes validated scenarios.
 
-This separation supports reproducibility, predictable execution, independent testing and deployment without requiring continuous AI connectivity.
+The application adopts a browser-based simulation architecture supported by a lightweight Python backend. This keeps simulation execution independent of external AI services while providing a portable server-side integration layer.
 
-AutoLab is designed to support engineering experimentation across Internet of Things (IoT), edge computing, network infrastructure, distributed systems and industrial automation environments.
+AutoLab is intended to support engineering experimentation across Internet of Things (IoT), edge computing, network infrastructure, distributed systems and industrial automation environments.
 
 ## Objectives
 
@@ -77,25 +80,31 @@ The following capabilities describe the intended platform functionality. Their i
 
 ## Architecture
 
-AutoLab follows a modular, client-first architecture that separates visual modelling, simulation execution, AI integration and application services.
+AutoLab follows a client-first architecture that separates visual modelling, simulation execution, AI integration and backend services.
 
 ```text
                          AUTOLAB
                             |
              +--------------+--------------+
              |                             |
-        REACT FRONTEND                API SERVER
+        REACT FRONTEND                PYTHON BACKEND
              |                             |
       +------+-------+              +------+------+
       |              |              |             |
-  Topology       Simulation      /compile      /diagnose
-   Canvas           Core            |             |
-      |              |              +------+------+
-      |        +-----+------+              |
-      |        |            |           GEMINI API
-      |     Event Queue  System Models      |
-      |        |            |          Structured
-      |        +------+-----+          Responses
+  Topology       Simulation       Flask API    Static SPA
+   Canvas           Core          Endpoints     Hosting
+      |              |              |
+      |        +-----+------+       +-------------+
+      |        |            |              |
+      |     Event Queue  System Models   Pydantic
+      |        |            |           Validation
+      |        +------+-----+              |
+      |               |                   |
+      |               |              GEMINI SERVICE
+      |               |                   |
+      |               |              google-genai
+      |               |                   |
+      |               |              Gemini API
       |               |
       +-------- Execution Results
                       |
@@ -115,51 +124,58 @@ AutoLab follows a modular, client-first architecture that separates visual model
 
 React and TypeScript provide the application interface, while React Flow provides the interactive topology canvas for defining system components and relationships.
 
+Tailwind CSS handles interface styling, and Lucide React provides iconography.
+
 **2. Simulation core**
 
 A standalone TypeScript simulation engine implements discrete-event execution, event scheduling, seeded randomness and system behaviour models.
 
-The simulation engine has no dependency on React, Gemini or browser-specific UI components.
+The simulation engine has no dependency on React, Flask, Gemini or browser-specific UI components.
 
-**3. Validation and scenario management**
+**3. Frontend validation and state management**
 
-Zod provides runtime validation for manually configured scenarios and AI-generated structured outputs.
+Zod validates manually configured scenarios and frontend data structures.
 
-Validated scenario definitions form the boundary between scenario authoring and simulation execution.
+Zustand manages application and simulation state, while IndexedDB provides local persistence for scenarios and experiment records.
 
-**4. AI integration**
+**4. Python backend**
 
-Google Gemini supports two principal workflows:
+Python 3.12 and Flask provide the application API, request orchestration, Gemini integration and production static frontend hosting.
 
-- Scenario compilation from natural-language descriptions.
-- Simulation-result diagnosis and generation of structured diagnostic recommendations and proposed configuration patches.
+Gunicorn serves the Flask application in production.
 
-AI-generated content must pass schema validation before being accepted by the application.
+**5. Backend validation**
 
-**5. Portable API server**
+Pydantic v2 validates incoming requests, outgoing responses and structured AI-generated data.
 
-A lightweight Node.js and Hono server provides the API endpoints, serves the production frontend and proxies requests to Gemini.
+Backend schemas define the authoritative API contract and generate JSON Schema representations for compatible Gemini Structured Outputs.
 
-The Gemini API key remains on the server and is never exposed through client-side application configuration.
+Frontend Zod schemas are maintained against the same contract and verified through compatibility tests.
 
-**6. Persistence**
+**6. AI integration**
+
+The Google Gen AI Python SDK (`google-genai`) provides access to Gemini.
+
+The integration supports natural-language scenario compilation and simulation-result diagnosis.
+
+**7. Persistence**
 
 Browser IndexedDB stores scenario definitions, experiment configurations and locally retained execution records.
 
-Simulation execution state and experiment history are treated as separate data concerns.
+Simulation execution state and experiment history remain separate data concerns.
 
 ## Deterministic Simulation Engine
 
 Deterministic execution is a central engineering requirement of AutoLab.
 
-The simulation core is designed around discrete-event simulation rather than continuous UI-driven updates.
+The simulation core uses discrete-event execution rather than continuous UI-driven updates.
 
 ### Core Implementation
 
 | Component | Implementation | Responsibility |
 |---|---|---|
 | Simulation Runtime | Pure TypeScript | Independent simulation execution. |
-| Event Queue | Binary Min-Heap | Efficient priority-based event scheduling. |
+| Event Queue | Binary Min-Heap | Priority-based event scheduling. |
 | Random Number Generator | Mulberry32 PRNG | Seeded pseudo-random number generation. |
 | Simulation Clock | Logical Simulation Time | Advances according to scheduled events. |
 | Event Ordering | Timestamp and Sequence Number | Stable ordering of events with identical timestamps. |
@@ -181,7 +197,7 @@ Reproducibility is supported through:
 
 For counterfactual experiments, alternative configurations should use equivalent initial conditions and explicitly documented random-seed policies.
 
-The engine should be independently testable without launching the React application or connecting to Gemini.
+The engine must be independently testable without launching the React application or connecting to Gemini.
 
 ## AI-Assisted Engineering
 
@@ -195,13 +211,19 @@ The scenario compilation workflow accepts a natural-language description and pro
 Natural-Language Description
             |
             v
+       Flask API
+            |
+            v
+     Scenario Compiler
+            |
+            v
        Gemini API
             |
             v
    Structured Scenario
             |
             v
-      Zod Validation
+    Pydantic Validation
             |
        +----+----+
        |         |
@@ -215,6 +237,10 @@ Natural-Language Description
  Simulation Engine
 ```
 
+Generated scenarios must pass backend validation before being returned to the frontend.
+
+The frontend performs its own validation before accepting a scenario for simulation.
+
 ### System Diagnosis
 
 The diagnostic workflow analyses simulation outputs and returns structured findings.
@@ -226,7 +252,8 @@ Expected outputs may include:
 - Potential root causes.
 - Supporting evidence.
 - Proposed configuration changes.
-- Patch diffs for user review.
+- Counterfactual recommendations.
+- Structured patch diffs for user review.
 
 Diagnostic recommendations do not automatically modify the simulation configuration. Proposed changes should be reviewed, validated and explicitly applied.
 
@@ -234,13 +261,23 @@ Diagnostic recommendations do not automatically modify the simulation configurat
 
 | Endpoint | Method | Responsibility |
 |---|---|---|
-| `/api/health` | GET | Application health and service availability. |
+| `/api/health` | GET | Application and service health. |
 | `/api/compile` | POST | Compile natural-language descriptions into structured scenarios. |
 | `/api/diagnose` | POST | Analyse simulation results and generate diagnostic recommendations. |
 
+### API Design Principles
+
+- Versionable and structured request/response contracts.
+- Pydantic validation at the backend boundary.
+- Consistent error response formats.
+- Configurable request timeouts.
+- IP-based rate limiting.
+- Server-side API credential management.
+- Explicit validation of AI-generated responses.
+
 ## Technology Stack
 
-AutoLab uses a lightweight, TypeScript-centred technology stack designed for portability and maintainability.
+AutoLab uses a TypeScript-centred simulation architecture supported by a lightweight Python backend.
 
 | Layer | Technology | Role |
 |---|---|---|
@@ -250,19 +287,22 @@ AutoLab uses a lightweight, TypeScript-centred technology stack designed for por
 | Simulation Core | Pure TypeScript | Independent deterministic discrete-event simulation. |
 | Event Scheduling | Binary Min-Heap | Priority-based event scheduling. |
 | Randomness | Mulberry32 PRNG | Reproducible pseudo-random behaviour. |
-| Validation and Schemas | Zod | Runtime validation of scenarios, API requests and AI responses. |
-| State Management | Zustand | Client-side application and simulation state management. |
+| Frontend Validation | Zod | Client-side validation of scenarios and manual edits. |
+| State Management | Zustand | Client-side application and simulation state. |
 | Persistence | Browser IndexedDB | Local scenario and experiment persistence. |
-| AI Integration | Google Gemini API | Structured scenario compilation and diagnostic assistance. |
-| API Server | Node.js + Hono | Static frontend serving, AI request proxying and API middleware. |
-| Testing | Vitest + Playwright | Simulation unit testing, integration testing and end-to-end verification. |
-| Containerisation | Containerfile (`node:22-alpine`) | Multi-stage production image with non-root execution. |
+| API Proxy Backend | Python 3.12 + Flask | API orchestration, static SPA hosting and Gemini request proxying. |
+| Production Server | Gunicorn | Production WSGI application serving. |
+| Backend Validation | Pydantic v2 | Request/response validation and JSON Schema generation. |
+| AI Integration | `google-genai` | Gemini scenario compilation and diagnostic assistance. |
+| Frontend Testing | Vitest + Playwright | Unit testing, simulation testing and end-to-end UI verification. |
+| Backend Testing | pytest | API, schema, service and backend integration testing. |
+| Containerisation | Multi-stage Containerfile | Node.js frontend build and Python production runtime. |
 | Container Runtime | Podman / Docker | Portable application execution. |
-| Orchestration | Podman Compose / Docker Compose | Container configuration and local deployment. |
+| Container Orchestration | Podman Compose / Docker Compose | Local container configuration and deployment. |
 
 ## Repository Structure
 
-The proposed repository structure separates application features, simulation logic, API services, tests and deployment configuration.
+The repository separates frontend features, simulation logic, Python backend services, automated tests and deployment configuration.
 
 ```text
 autolab-sim/
@@ -283,6 +323,9 @@ autolab-sim/
 │   │   ├── diagnostics/
 │   │   └── experiments/
 │   │
+│   ├── core/
+│   │   └── schema.ts
+│   │
 │   ├── engine/
 │   │   ├── core/
 │   │   ├── events/
@@ -292,22 +335,41 @@ autolab-sim/
 │   │   └── metrics/
 │   │
 │   ├── integrations/
-│   │   └── gemini/
-│   │
-│   ├── schemas/
 │   ├── stores/
 │   ├── types/
 │   └── utils/
 │
 ├── server/
-│   ├── routes/
-│   │   ├── health.ts
-│   │   ├── compile.ts
-│   │   └── diagnose.ts
-│   ├── middleware/
-│   ├── services/
-│   │   └── gemini.ts
-│   └── index.ts
+│   ├── app/
+│   │   ├── __init__.py
+│   │   ├── config.py
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── health.py
+│   │   │   ├── compile.py
+│   │   │   └── diagnose.py
+│   │   │
+│   │   ├── schemas/
+│   │   │   ├── scenario.py
+│   │   │   ├── diagnosis.py
+│   │   │   └── common.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── gemini.py
+│   │   │   ├── scenario_compiler.py
+│   │   │   └── diagnostics.py
+│   │   │
+│   │   └── middleware/
+│   │       └── rate_limit.py
+│   │
+│   ├── tests/
+│   │   ├── test_health.py
+│   │   ├── test_compile.py
+│   │   ├── test_diagnose.py
+│   │   └── test_schemas.py
+│   │
+│   ├── requirements.txt
+│   └── wsgi.py
 │
 ├── tests/
 │   ├── unit/
@@ -342,29 +404,48 @@ autolab-sim/
 
 ### Prerequisites
 
-- Node.js 22 or compatible supported runtime.
+- Node.js 22.
+- Python 3.12.
 - npm.
 - Git.
 - Podman or Docker (optional, for containerised deployment).
 
-### Installation
-
-Clone the repository:
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/USERNAME/autolab-sim.git
 cd autolab-sim
 ```
 
-Install dependencies:
+### 2. Install Frontend Dependencies
 
 ```bash
 npm install
 ```
 
-### Environment Configuration
+### 3. Configure the Python Backend
 
-Create a local environment file:
+Create a Python virtual environment:
+
+```bash
+python3.12 -m venv .venv
+```
+
+Activate the environment:
+
+```bash
+source .venv/bin/activate
+```
+
+Install backend dependencies:
+
+```bash
+pip install -r server/requirements.txt
+```
+
+### 4. Environment Configuration
+
+Create the local environment file:
 
 ```bash
 cp .env.example .env
@@ -376,16 +457,15 @@ Configure the server-side environment variables:
 # Gemini API credentials
 GEMINI_API_KEY=your_gemini_api_key
 
-# Application server
-PORT=3000
-NODE_ENV=development
+# Gemini model selection
+GEMINI_MODEL=your_supported_gemini_model
 
-# Rate limiting
-RATE_LIMIT_WINDOW_MS=60000
-RATE_LIMIT_MAX_REQUESTS=30
+# Application server
+PORT=8000
+FLASK_DEBUG=true
 ```
 
-The exact configuration may evolve during implementation.
+The production configuration should disable Flask debug mode.
 
 **Security considerations:**
 
@@ -393,24 +473,26 @@ The exact configuration may evolve during implementation.
 - Never commit `.env` or other files containing credentials.
 - Keep production credentials in server-side environment configuration.
 - Apply request validation, rate limiting and appropriate proxy trust settings.
+- Do not expose debug endpoints or interactive debugging facilities in production.
 
-### Development
+### 5. Start the Development Environment
 
-Start the frontend development server:
+Start the Vite development server:
 
 ```bash
 npm run dev
 ```
 
-Start the API server using the configured development script:
+Start the Flask backend in a separate terminal:
 
 ```bash
-npm run dev:server
+source .venv/bin/activate
+flask --app server.wsgi run --debug --port 8000
 ```
 
-The development frontend and API server may run separately, with the development server configured to proxy `/api` requests.
+Configure the Vite development server to proxy `/api` requests to the Flask backend.
 
-### Production Build
+### 6. Production Build
 
 Build the frontend:
 
@@ -418,54 +500,42 @@ Build the frontend:
 npm run build
 ```
 
-Start the production application:
+Start the production application using Gunicorn:
 
 ```bash
-npm run start
+gunicorn \
+  --bind 0.0.0.0:8000 \
+  --workers 2 \
+  --access-logfile - \
+  --error-logfile - \
+  server.wsgi:app
 ```
 
-The production Hono server serves the generated frontend assets and handles API requests.
+The Flask application serves the compiled SPA from `dist/` and handles the `/api/*` endpoints.
 
-### Testing
-
-Run unit tests:
-
-```bash
-npm run test
-```
-
-Run the test suite with coverage:
-
-```bash
-npm run test:coverage
-```
-
-Run end-to-end tests:
-
-```bash
-npm run test:e2e
-```
-
-Verify deterministic execution independently of the user interface:
-
-```bash
-npm run test:determinism
-```
-
-These commands should be implemented as corresponding package scripts.
+The exact worker configuration should be adjusted according to deployment resources and workload.
 
 ## Containerised Deployment
 
-AutoLab is designed to support single-container deployment using a multi-stage Containerfile.
+AutoLab is designed for single-container deployment using a multi-stage Containerfile.
 
-The production container should:
+### Build Architecture
 
-- Use Node.js 22 Alpine as its base image.
-- Build the frontend separately from the production runtime.
-- Include only the dependencies required for production.
+**Stage 1: Frontend build**
+
+- Base image: `node:22-alpine`.
+- Install frontend dependencies.
+- Build the React application.
+- Generate production assets in `dist/`.
+
+**Stage 2: Python runtime**
+
+- Base image: `python:3.12-slim`.
+- Install production Python dependencies.
+- Copy the Flask application.
+- Copy the compiled frontend assets.
+- Configure Gunicorn.
 - Run under a dedicated non-root user.
-- Keep credentials outside the image.
-- Expose the application through a configurable HTTP port.
 
 ### Build the Container Image
 
@@ -480,7 +550,7 @@ podman build \
 ```bash
 podman run -d \
   --name autolab-sim \
-  -p 3000:3000 \
+  -p 8000:8000 \
   --env-file .env \
   autolab-sim:latest
 ```
@@ -488,12 +558,21 @@ podman run -d \
 ### Access the Application
 
 ```text
-http://localhost:3000
+http://localhost:8000
 ```
 
 Docker users can substitute `docker` for `podman`.
 
-The same image can be adapted for VPS hosting and container-based platforms such as Cloud Run, Fly.io, Render and Railway.
+The container image is designed to be adaptable to:
+
+- VPS hosting.
+- Google Cloud Run.
+- Fly.io.
+- Render.
+- Railway.
+- Other compatible container platforms.
+
+Deployment-specific networking, health checks, resource limits and persistent storage settings may require adjustment.
 
 ## Experimentation and Evaluation
 
@@ -510,7 +589,7 @@ AutoLab is designed around a repeatable experimental workflow.
 9. Execute counterfactual experiments.
 10. Compare and preserve experimental results.
 
-### Experimental Considerations
+### Experimental Metadata
 
 Experiment records should retain sufficient metadata to support subsequent reproduction and comparison.
 
@@ -525,19 +604,30 @@ Recommended metadata includes:
 - Event and metric summaries.
 - Experiment timestamp.
 
-## Potential Application Domains
+## Testing and Quality Assurance
 
-AutoLab is intended to support experimentation and engineering analysis in areas including:
+AutoLab uses separate testing frameworks for its frontend, simulation engine and Python backend.
 
-- Internet of Things (IoT).
-- Multi-access Edge Computing (MEC).
-- Distributed computing environments.
-- Network infrastructure and communication systems.
-- Industrial automation.
-- Connected device ecosystems.
-- Fault tolerance and resilience.
-- Resource allocation and scheduling.
-- Network and service behaviour analysis.
+| Test Area | Framework | Purpose |
+|---|---|---|
+| Frontend Unit Tests | Vitest | Validate frontend functions and components. |
+| Simulation Tests | Vitest | Verify event scheduling, simulation behaviour and deterministic execution. |
+| End-to-End Tests | Playwright | Verify complete application workflows. |
+| Backend Unit Tests | pytest | Validate Python services and application logic. |
+| API Integration Tests | pytest | Verify endpoints, request validation and response handling. |
+| Schema Contract Tests | pytest + Vitest | Verify compatibility between Pydantic and Zod contracts. |
+| Determinism Tests | Vitest | Verify reproducibility across simulation executions. |
+
+### Essential Determinism Tests
+
+The simulation engine should be tested for:
+
+- Identical results from repeated executions with identical inputs.
+- Reproducible pseudo-random sequences for identical seeds.
+- Stable ordering of events sharing the same simulation timestamp.
+- Independent execution contexts for A/B experiments.
+- Correct event scheduling and cancellation behaviour.
+- Consistent simulation metrics across repeated runs.
 
 ## Design Principles
 
@@ -555,7 +645,7 @@ AI facilitates scenario authoring and diagnostics without replacing the simulati
 
 **Separation of concerns**
 
-The frontend, simulation runtime, AI integration and API services remain independently maintainable.
+The frontend, simulation runtime, AI integration and Python API services remain independently maintainable.
 
 **Portability by design**
 
@@ -584,16 +674,16 @@ When contributing:
 3. Preserve deterministic execution wherever applicable.
 4. Document changes to scenario schemas and execution semantics.
 5. Avoid unnecessary dependencies.
-6. Follow the established TypeScript conventions.
+6. Follow the established TypeScript and Python conventions.
 7. Include relevant documentation for new API endpoints and system models.
 
 ## Licence
 
-AutoLab is released under the MIT Licence.
+AutoLab is intended to be released under the MIT Licence.
 
-You are free to use, copy, modify, merge, publish, distribute, sublicense and sell copies of the software, subject to the conditions of the MIT Licence.
+The MIT Licence permits use, modification, distribution, sublicensing and commercial use, subject to its copyright and licence-notice requirements.
 
-See the [LICENSE](LICENSE) file for the complete licence terms.
+See [LICENSE](LICENSE) for the complete licence terms.
 
 ---
 
