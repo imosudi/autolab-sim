@@ -1052,6 +1052,12 @@ export const useSimStore = create<SimStore>((set, get) => {
         return null;
       }
 
+      const rawLog = snapshot.eventLog;
+      const sampledLog =
+        rawLog.length > 300
+          ? [...rawLog.slice(0, 100), ...rawLog.slice(-200)]
+          : rawLog;
+
       set({ isDiagnosing: true, errorMessage: null });
       try {
         const resp = await fetch('/api/diagnose', {
@@ -1060,7 +1066,7 @@ export const useSimStore = create<SimStore>((set, get) => {
           body: JSON.stringify({
             scenario,
             metrics: snapshot.metrics,
-            eventLog: snapshot.eventLog.slice(0, 5000),
+            eventLog: sampledLog,
           }),
         });
         const body = (await resp.json()) as {

@@ -58,7 +58,8 @@ export const NetworkNodeSchema = z
     publishIntervalMs: z
       .number()
       .positive('Publish interval must be a positive number in milliseconds.')
-      .optional(),
+      .nullish()
+      .transform((v) => v ?? undefined),
     payloadBytes: z
       .number()
       .int('Payload size must be an integer.')
@@ -154,7 +155,11 @@ export const ScheduledFaultSchema = z
       .finite('Fault timestamp must be finite.'),
     targetId: z.string().trim().min(1, 'Fault target ID must be non-empty.'),
     action: FaultActionSchema,
-    value: z.number().finite('Fault value must be finite.').optional(),
+    value: z
+      .number()
+      .finite('Fault value must be finite.')
+      .nullish()
+      .transform((v) => v ?? undefined),
   })
   .superRefine((fault, ctx) => {
     switch (fault.action) {

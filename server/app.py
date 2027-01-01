@@ -50,8 +50,37 @@ class AppConfig:
     cors_allow_origin: str | None = None
 
 
-def _parse_int_env(name: str, default: int, *, minimum: int, maximum: int | None = None) -> int:
-    raw = os.environ.get(name)
+def _load_dotenv_file(env_path: Path) -> dict[str, str]:
+    """Parses a local .env file without mutating process-wide os.environ."""
+    if not env_path.is_file():
+        return {}
+    values: dict[str, str] = {}
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        key, val = line.split("=", 1)
+        key = key.strip()
+        if not key:
+            continue
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in {'"', "'"}:
+            val = val[1:-1]
+        values[key] = val
+    return values
+
+
+def _parse_int_env(
+    name: str,
+    default: int,
+    *,
+    env: dict[str, str],
+    minimum: int,
+    maximum: int | None = None,
+) -> int:
+    raw = env.get(name)
     if raw is None or raw.strip() == "":
         return default
     try:
@@ -64,31 +93,42 @@ def _parse_int_env(name: str, default: int, *, minimum: int, maximum: int | None
     return value
 
 
-def load_config(dist_dir_override: Path | None = None) -> AppConfig:
-    """Loads and validates server configuration from environment variables."""
-    raw_key = os.environ.get("GEMINI_API_KEY")
+def load_config(
+    dist_dir_override: Path | None = None,
+    *,
+    env_file: Path | None = None,
+) -> AppConfig:
+    """Loads and validates server configuration from environment variables and optional .env."""
+    resolved_env_file = (
+        env_file
+        if env_file is not None
+        else (Path(__file__).resolve().parent.parent / ".env")
+    )
+    env: dict[str, str] = {**_load_dotenv_file(resolved_env_file), **os.environ}
+
+    raw_key = env.get("GEMINI_API_KEY")
     api_key = raw_key.strip() if raw_key and raw_key.strip() else None
 
-    raw_model = os.environ.get("GEMINI_MODEL")
+    raw_model = env.get("GEMINI_MODEL")
     gemini_model = raw_model.strip() if raw_model and raw_model.strip() else DEFAULT_GEMINI_MODEL
 
-    port = _parse_int_env("PORT", DEFAULT_PORT, minimum=1, maximum=65535)
-    rate_limit_rpm = _parse_int_env("RATE_LIMIT_RPM", DEFAULT_RATE_LIMIT_RPM, minimum=1)
+    port = _parse_int_env("PORT", DEFAULT_PORT, env=env, minimum=1, maximum=65535)
+    rate_limit_rpm = _parse_int_env("RATE_LIMIT_RPM", DEFAULT_RATE_LIMIT_RPM, env=env, minimum=1)
     max_request_bytes = _parse_int_env(
-        "MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES, minimum=1024
+        "MAX_REQUEST_BYTES", DEFAULT_MAX_REQUEST_BYTES, env=env, minimum=1024
     )
-    gemini_timeout = _parse_int_env("GEMINI_TIMEOUT", DEFAULT_GEMINI_TIMEOUT, minimum=1)
+    gemini_timeout = _parse_int_env("GEMINI_TIMEOUT", DEFAULT_GEMINI_TIMEOUT, env=env, minimum=1)
 
-    trust_proxy_raw = os.environ.get("TRUST_PROXY", "false").strip().lower()
+    trust_proxy_raw = env.get("TRUST_PROXY", "false").strip().lower()
     trust_proxy = trust_proxy_raw in {"1", "true", "yes"}
 
-    cors_raw = os.environ.get("CORS_ALLOW_ORIGIN")
+    cors_raw = env.get("CORS_ALLOW_ORIGIN")
     cors_allow_origin = cors_raw.strip() if cors_raw and cors_raw.strip() else None
 
     if dist_dir_override is not None:
         dist_dir = dist_dir_override.resolve()
     else:
-        env_dist = os.environ.get("AUTOLAB_DIST_DIR")
+        env_dist = env.get("AUTOLAB_DIST_DIR")
         if env_dist and env_dist.strip():
             dist_dir = Path(env_dist.strip()).resolve()
         else:
@@ -681,7 +721,7 @@ def _call_gemini_structured(
             config=types.GenerateContentConfig(
                 system_instruction=system_instruction,
                 response_mime_type="application/json",
-                response_schema=response_schema,
+                response_json_schema=response_schema.model_json_schema(),
                 temperature=0.2,
                 http_options=types.HttpOptions(timeout=timeout_ms),
             ),
@@ -852,7 +892,7 @@ def create_app(
                 503,
             )
 
-        return jsonify({"success": True, "scenario": scenario.model_dump(mode="json")}), 200
+        return jsonify({"success": True, "scenario": scenario.model_dump(mode="json", exclude_none=True)}), 200
 
     @app.post("/api/diagnose")
     def diagnose() -> tuple[Response, int]:
@@ -905,7 +945,7 @@ def create_app(
                 503,
             )
 
-        return jsonify({"success": True, "diagnosis": diagnosis.model_dump(mode="json")}), 200
+        return jsonify({"success": True, "diagnosis": diagnosis.model_dump(mode="json", exclude_none=True)}), 200
 
     @app.route("/api/<path:_unknown>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def api_not_found(_unknown: str) -> tuple[Response, int]:

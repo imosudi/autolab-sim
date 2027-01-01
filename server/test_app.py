@@ -152,7 +152,10 @@ class TestConfiguration:
     ) -> None:
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
         monkeypatch.delenv("GEMINI_MODEL", raising=False)
-        cfg = load_config(dist_dir_override=tmp_path / "dist")
+        cfg = load_config(
+            dist_dir_override=tmp_path / "dist",
+            env_file=tmp_path / "nonexistent.env",
+        )
         assert cfg.gemini_api_key is None
         assert cfg.gemini_model == DEFAULT_GEMINI_MODEL
 
@@ -202,7 +205,30 @@ class TestConfiguration:
     ) -> None:
         monkeypatch.setenv(env_name, env_val)
         with pytest.raises(ConfigError):
-            load_config(dist_dir_override=tmp_path / "dist")
+            load_config(
+                dist_dir_override=tmp_path / "dist",
+                env_file=tmp_path / "nonexistent.env",
+            )
+
+    def test_loads_dotenv_and_prefers_process_env(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.delenv("GEMINI_MODEL", raising=False)
+        dotenv_path = tmp_path / ".env"
+        dotenv_path.write_text(
+            'GEMINI_API_KEY="dotenv-key"\nGEMINI_MODEL=gemini-2.5-flash\n',
+            encoding="utf-8",
+        )
+
+        cfg = load_config(dist_dir_override=tmp_path / "dist", env_file=dotenv_path)
+        assert cfg.gemini_api_key == "dotenv-key"
+        assert cfg.gemini_model == "gemini-2.5-flash"
+
+        # Explicit process env must override .env
+        monkeypatch.setenv("GEMINI_API_KEY", "override-key")
+        cfg_override = load_config(dist_dir_override=tmp_path / "dist", env_file=dotenv_path)
+        assert cfg_override.gemini_api_key == "override-key"
 
 
 # ------------------------------------------------------------------------------
