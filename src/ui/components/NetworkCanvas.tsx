@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -6,7 +6,7 @@ import {
   MarkerType,
   ReactFlow,
   type Connection,
-  type NodeChange,
+  type OnNodesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useSimStore } from '../../store/useSimStore';
@@ -27,9 +27,12 @@ export const NetworkCanvas: React.FC = () => {
   const selectedEdgeId = useSimStore((s) => s.selectedEdgeId);
   const selectNode = useSimStore((s) => s.selectNode);
   const selectEdge = useSimStore((s) => s.selectEdge);
+  const updateNodePosition = useSimStore((s) => s.updateNodePosition);
   const updateScenarioManual = useSimStore((s) => s.updateScenarioManual);
 
-  const flowNodes = useMemo<AutoLabFlowNode[]>(() => {
+  const isDraggingRef = useRef(false);
+
+  const buildFlowNodes = useCallback((): AutoLabFlowNode[] => {
     if (!currentScenario) return [];
     return currentScenario.nodes.map((node) => {
       const live = liveNodes[node.id];
@@ -37,6 +40,7 @@ export const NetworkCanvas: React.FC = () => {
         id: node.id,
         type: 'autolabNode',
         position: node.position,
+        draggable: true,
         selected: selectedNodeId === node.id,
         data: {
           node,
@@ -45,6 +49,35 @@ export const NetworkCanvas: React.FC = () => {
           queueCapacity: live?.queueCapacity ?? node.queueCapacity,
         },
       };
+    });
+  }, [currentScenario, liveNodes, selectedNodeId]);
+
+  const [nodes, setNodes] = React.useState<AutoLabFlowNode[]>(buildFlowNodes);
+
+  // Sync store updates into React Flow nodes without interrupting an active mouse drag.
+  useEffect(() => {
+    if (isDraggingRef.current) return;
+    setNodes((prev) => {
+      const prevById = new Map(prev.map((n) => [n.id, n]));
+      if (!currentScenario) return [];
+      return currentScenario.nodes.map((node) => {
+        const live = liveNodes[node.id];
+        const existing = prevById.get(node.id);
+        return {
+          ...existing,
+          id: node.id,
+          type: 'autolabNode',
+          position: node.position,
+          draggable: true,
+          selected: selectedNodeId === node.id,
+          data: {
+            node,
+            up: live?.up ?? true,
+            queuedCount: live?.queuedCount ?? 0,
+            queueCapacity: live?.queueCapacity ?? node.queueCapacity,
+          },
+        };
+      });
     });
   }, [currentScenario, liveNodes, selectedNodeId]);
 
@@ -76,26 +109,23 @@ export const NetworkCanvas: React.FC = () => {
     });
   }, [currentScenario, liveLinks, activePackets, virtualTimeMs, selectedEdgeId]);
 
-  const onNodesChange = useCallback(
-    (changes: NodeChange<AutoLabFlowNode>[] | NodeChange<AutoLabFlowNode>) => {
-      if (!currentScenario) return;
-      const changeList = Array.isArray(changes) ? changes : [changes];
-      let changed = false;
-      const updatedNodes = currentScenario.nodes.map((n) => {
-        const posChange = changeList.find(
-          (c) => c.type === 'position' && c.id === n.id && c.position,
-        );
-        if (posChange && posChange.type === 'position' && posChange.position) {
-          changed = true;
-          return { ...n, position: { x: Math.round(posChange.position.x), y: Math.round(posChange.position.y) } };
-        }
-        return n;
-      });
-      if (changed) {
-        updateScenarioManual({ ...currentScenario, nodes: updatedNodes });
-      }
+  const onNodesChange: OnNodesChange<AutoLabFlowNode> = useCallback(
+    (changes) => {
+      setNodes((nds) => changes.applyTo(nds));
     },
-    [currentScenario, updateScenarioManual],
+    [],
+  );
+
+  const onNodeDragStart = useCallback(() => {
+    isDraggingRef.current = true;
+  }, []);
+
+  const onNodeDragStop = useCallback(
+    (_event: React.MouseEvent, node: AutoLabFlowNode) => {
+      isDraggingRef.current = false;
+      updateNodePosition(node.id, node.position);
+    },
+    [updateNodePosition],
   );
 
   const onConnect = useCallback(
@@ -129,11 +159,13 @@ export const NetworkCanvas: React.FC = () => {
   return (
     <div className="lab-canvas-wrap" data-testid="network-canvas">
       <ReactFlow
-        nodes={flowNodes}
+        nodes={nodes}
         edges={flowEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
+        onNodeDragStart={onNodeDragStart}
+        onNodeDragStop={onNodeDragStop}
         onConnect={onConnect}
         onNodeClick={(_, node) => selectNode(node.id)}
         onEdgeClick={(_, edge) => selectEdge(edge.id)}
@@ -141,6 +173,7 @@ export const NetworkCanvas: React.FC = () => {
           selectNode(null);
           selectEdge(null);
         }}
+        nodesDraggable
         nodesConnectable={manualMode}
         fitView
       >
@@ -155,4 +188,3 @@ export const NetworkCanvas: React.FC = () => {
     </div>
   );
 };
-

@@ -63,6 +63,7 @@ export interface SimStoreState {
 
 export interface SimStoreActions {
   loadScenario: (scenario: Scenario, options?: { experiment?: 'A' | 'B'; keepExperimentA?: boolean }) => void;
+  updateNodePosition: (nodeId: string, position: { x: number; y: number }) => void;
   updateScenarioManual: (scenario: Scenario) => boolean;
   setManualMode: (enabled: boolean) => void;
   setSpeedMultiplier: (speed: SpeedMultiplier) => void;
@@ -364,7 +365,9 @@ function createWorkerController(
   worker.onerror = (err) => {
     onMessage({
       type: 'ERROR',
-      message: err.message || 'Simulation worker crashed.',
+      message:
+        err.message ||
+        'Simulation worker failed to load or crashed. Hard-refresh the page (Ctrl+Shift+R) if the app was rebuilt.',
     });
   };
 
@@ -822,6 +825,27 @@ export const useSimStore = create<SimStore>((set, get) => {
         selectedEdgeId: null,
         errorMessage: null,
       }));
+    },
+
+    updateNodePosition: (nodeId, position) => {
+      set((state) => {
+        if (!state.currentScenario) return state;
+        const nextPos = { x: Math.round(position.x), y: Math.round(position.y) };
+        const patchNodes = (s: Scenario | null): Scenario | null =>
+          s
+            ? {
+                ...s,
+                nodes: s.nodes.map((n) =>
+                  n.id === nodeId ? { ...n, position: nextPos } : n,
+                ),
+              }
+            : null;
+        return {
+          currentScenario: patchNodes(state.currentScenario),
+          scenarioA: state.activeExperiment === 'A' ? patchNodes(state.scenarioA) : state.scenarioA,
+          scenarioB: state.activeExperiment === 'B' ? patchNodes(state.scenarioB) : state.scenarioB,
+        };
+      });
     },
 
     updateScenarioManual: (updated) => {

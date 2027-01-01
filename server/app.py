@@ -957,12 +957,17 @@ def create_app(
 
     # -- Static SPA Serving --
 
-    @app.get("/")
-    def serve_root() -> Response | tuple[Response, int]:
+    def _serve_index() -> Response | tuple[Response, int]:
         index_path = cfg.dist_dir / "index.html"
         if not cfg.dist_dir.is_dir() or not index_path.is_file():
             return _error_response("NOT_FOUND", "Frontend distribution is unavailable.", 404)
-        return send_from_directory(cfg.dist_dir, "index.html")
+        resp = send_from_directory(cfg.dist_dir, "index.html")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/")
+    def serve_root() -> Response | tuple[Response, int]:
+        return _serve_index()
 
     @app.get("/<path:asset_path>")
     def serve_spa(asset_path: str) -> Response | tuple[Response, int]:
@@ -984,11 +989,11 @@ def create_app(
             rel_path = candidate.relative_to(cfg.dist_dir).as_posix()
             return send_from_directory(cfg.dist_dir, rel_path)
 
-        index_path = cfg.dist_dir / "index.html"
-        if index_path.is_file():
-            return send_from_directory(cfg.dist_dir, "index.html")
+        # Never fall back to index.html for missing static assets or files with extensions.
+        if asset_path.startswith("assets/") or "." in Path(asset_path).name:
+            return _error_response("NOT_FOUND", "Static asset not found.", 404)
 
-        return _error_response("NOT_FOUND", "Frontend entry point is unavailable.", 404)
+        return _serve_index()
 
     return app
 
