@@ -12,6 +12,7 @@ import {
 } from './des';
 import {
   ScenarioSchema,
+  type FaultAction,
   type NetworkLink,
   type NetworkNode,
   type QoSLevel,
@@ -127,6 +128,49 @@ export interface SimulationResult {
   nodeStats: Record<string, NodeStatistics>;
   linkStats: Record<string, LinkStatistics>;
   eventLog: EventLogEntry[];
+}
+
+export interface LiveFaultInput {
+  id: string;
+  targetId: string;
+  action: FaultAction;
+  value?: number;
+}
+
+export interface LiveNodeState {
+  nodeId: string;
+  up: boolean;
+  queuedCount: number;
+  queueCapacity: number;
+}
+
+export interface LiveLinkState {
+  linkId: string;
+  up: boolean;
+  latencyMs: number;
+  packetLoss: number;
+  bandwidthKbps: number;
+}
+
+export interface SimulationStepResult {
+  processed: boolean;
+  finished: boolean;
+  virtualTimeMs: number;
+  emittedEvents: EventLogEntry[];
+}
+
+export interface SimulationSession {
+  readonly scenario: Scenario;
+  readonly durationMs: number;
+  getVirtualTimeMs(): number;
+  isFinished(): boolean;
+  peekNextTimeMs(): number | undefined;
+  step(): SimulationStepResult;
+  injectLiveFault(fault: LiveFaultInput): EventLogEntry[];
+  getLiveNodeStates(): Record<string, LiveNodeState>;
+  getLiveLinkStates(): Record<string, LiveLinkState>;
+  getSnapshot(): SimulationResult;
+  getResult(): SimulationResult;
 }
 
 interface RuntimeNode {
@@ -352,10 +396,10 @@ function findShortestRoute(
  * - In-flight packets whose target node or link goes down before arrival are dropped on arrival.
  * - QoS 2 is explicitly rejected in Phase 1.
  */
-export function runSimulation(
+export function createSimulationSession(
   scenarioInput: ScenarioInput | Scenario,
   options: SimulationOptions = {},
-): SimulationResult {
+): SimulationSession {
   // 1. Validate scenario schema and network topology.
   const scenario = ScenarioSchema.parse(scenarioInput);
   const topology = validateScenarioTopology(scenario);
@@ -652,14 +696,20 @@ export function runSimulation(
     });
   }
 
-  // 7. Process discrete events chronologically until queue empty or time exceeds durationMs.
-  while (!queue.isEmpty()) {
+  // 7. Helper to process a single discrete event.
+  let virtualTimeMs = 0;
+
+  const isFinished = (): boolean => {
     const next = queue.peek();
-    if (!next || next.timeMs > durationMs) {
-      break;
-    }
-    const event = queue.pop()!;
+    return next === undefined || next.timeMs > durationMs;
+  };
+
+  const processEvent = (event: SimEvent): EventLogEntry[] => {
+    const logStartIndex = eventLog.length;
     const nowMs = event.timeMs;
+    if (nowMs > virtualTimeMs) {
+      virtualTimeMs = nowMs;
+    }
 
     switch (event.type) {
       case 'PUBLISH': {
@@ -1135,100 +1185,211 @@ export function runSimulation(
         break;
       }
     }
-  }
+    return eventLog.slice(logStartIndex);
+  };
 
-  // 8. Finalise time-weighted queue occupancy integrals at simulation end.
-  for (const node of nodes.values()) {
-    updateQueueOccupancy(node, durationMs, 0);
-  }
+  const buildResult = (effectiveTimeMs: number, finalise: boolean): SimulationResult => {
+    const elapsedMs = finalise ? durationMs : Math.max(1, effectiveTimeMs);
+    const nodeStats: Record<string, NodeStatistics> = {};
+    let maxNodeUtilPercent = 0;
+    let sumAverageNodeUtilPercent = 0;
+    let nodeCount = 0;
 
-  // 9. Compile per-node, per-link, and aggregate simulation metrics.
-  const nodeStats: Record<string, NodeStatistics> = {};
-  let maxNodeUtilPercent = 0;
-  let sumAverageNodeUtilPercent = 0;
-  let nodeCount = 0;
+    for (const [nodeId, node] of nodes.entries()) {
+      if (finalise) {
+        updateQueueOccupancy(node, durationMs, 0);
+      }
+      const extraIntegral =
+        !finalise && effectiveTimeMs > node.lastQueueUpdateMs
+          ? node.queuedCount * (effectiveTimeMs - node.lastQueueUpdateMs)
+          : 0;
+      const cap = node.config.queueCapacity;
+      const avgOccupancy =
+        elapsedMs > 0 ? (node.occupancyTimeIntegral + extraIntegral) / elapsedMs : 0;
+      const maxUtil = (node.maxOccupancy / cap) * 100;
+      const avgUtil = (avgOccupancy / cap) * 100;
 
-  for (const [nodeId, node] of nodes.entries()) {
-    const cap = node.config.queueCapacity;
-    const avgOccupancy = durationMs > 0 ? node.occupancyTimeIntegral / durationMs : 0;
-    const maxUtil = (node.maxOccupancy / cap) * 100;
-    const avgUtil = (avgOccupancy / cap) * 100;
+      if (maxUtil > maxNodeUtilPercent) {
+        maxNodeUtilPercent = maxUtil;
+      }
+      sumAverageNodeUtilPercent += avgUtil;
+      nodeCount++;
 
-    if (maxUtil > maxNodeUtilPercent) {
-      maxNodeUtilPercent = maxUtil;
+      nodeStats[nodeId] = {
+        nodeId,
+        type: node.config.type,
+        packetsGenerated: node.packetsGenerated,
+        packetsForwarded: node.packetsForwarded,
+        packetsDelivered: node.packetsDelivered,
+        packetsDropped: node.packetsDropped,
+        packetsFiltered: node.packetsFiltered,
+        currentQueueOccupancy: node.queuedCount,
+        maxQueueOccupancy: node.maxOccupancy,
+        averageQueueOccupancy: avgOccupancy,
+        queueCapacity: cap,
+        maxQueueUtilisationPercent: maxUtil,
+        averageQueueUtilisationPercent: avgUtil,
+      };
     }
-    sumAverageNodeUtilPercent += avgUtil;
-    nodeCount++;
 
-    nodeStats[nodeId] = {
-      nodeId,
-      type: node.config.type,
-      packetsGenerated: node.packetsGenerated,
-      packetsForwarded: node.packetsForwarded,
-      packetsDelivered: node.packetsDelivered,
-      packetsDropped: node.packetsDropped,
-      packetsFiltered: node.packetsFiltered,
-      currentQueueOccupancy: node.queuedCount,
-      maxQueueOccupancy: node.maxOccupancy,
-      averageQueueOccupancy: avgOccupancy,
-      queueCapacity: cap,
-      maxQueueUtilisationPercent: maxUtil,
-      averageQueueUtilisationPercent: avgUtil,
+    const linkStats: Record<string, LinkStatistics> = {};
+    for (const [linkId, link] of links.entries()) {
+      linkStats[linkId] = {
+        linkId,
+        source: link.config.source,
+        target: link.config.target,
+        medium: link.config.medium,
+        transmissionsStarted: link.transmissionsStarted,
+        packetsDelivered: link.packetsDelivered,
+        packetsLost: link.packetsLost,
+        bytesTransmitted: link.bytesTransmitted,
+      };
+    }
+
+    const totalDeliveredUniquePackets = deliveredUniqueIds.size;
+    const pdrPercent =
+      totalGeneratedPackets > 0
+        ? (totalDeliveredUniquePackets / totalGeneratedPackets) * 100
+        : 0;
+    const averageLatencyMs =
+      totalDeliveredUniquePackets > 0
+        ? deliveryLatencies.reduce((acc, v) => acc + v, 0) / totalDeliveredUniquePackets
+        : 0;
+    const p95LatencyMs = computeP95NearestRank(deliveryLatencies);
+    const throughputKbps =
+      elapsedMs > 0 ? (deliveredPayloadBytes * 8) / elapsedMs : 0;
+
+    return {
+      scenarioName: scenario.name,
+      seed: scenario.seed,
+      durationMs,
+      metrics: {
+        pdrPercent,
+        averageLatencyMs,
+        p95LatencyMs,
+        throughputKbps,
+        totalGeneratedPackets,
+        totalDeliveredUniquePackets,
+        totalTransmissionAttempts,
+        totalPacketDrops,
+        dropsByReason: { ...dropsByReason },
+        retransmissionCount,
+        duplicateArrivals,
+        filteredPackets,
+        queueUtilisation: {
+          maxPercent: maxNodeUtilPercent,
+          averagePercent: nodeCount > 0 ? sumAverageNodeUtilPercent / nodeCount : 0,
+        },
+      },
+      packets: [...packetRecords.values()],
+      nodeStats,
+      linkStats,
+      eventLog: [...eventLog],
     };
-  }
-
-  const linkStats: Record<string, LinkStatistics> = {};
-  for (const [linkId, link] of links.entries()) {
-    linkStats[linkId] = {
-      linkId,
-      source: link.config.source,
-      target: link.config.target,
-      medium: link.config.medium,
-      transmissionsStarted: link.transmissionsStarted,
-      packetsDelivered: link.packetsDelivered,
-      packetsLost: link.packetsLost,
-      bytesTransmitted: link.bytesTransmitted,
-    };
-  }
-
-  const totalDeliveredUniquePackets = deliveredUniqueIds.size;
-  const pdrPercent =
-    totalGeneratedPackets > 0
-      ? (totalDeliveredUniquePackets / totalGeneratedPackets) * 100
-      : 0;
-  const averageLatencyMs =
-    totalDeliveredUniquePackets > 0
-      ? deliveryLatencies.reduce((acc, v) => acc + v, 0) / totalDeliveredUniquePackets
-      : 0;
-  const p95LatencyMs = computeP95NearestRank(deliveryLatencies);
-  const throughputKbps =
-    durationMs > 0 ? (deliveredPayloadBytes * 8) / durationMs : 0;
+  };
 
   return {
-    scenarioName: scenario.name,
-    seed: scenario.seed,
+    scenario,
     durationMs,
-    metrics: {
-      pdrPercent,
-      averageLatencyMs,
-      p95LatencyMs,
-      throughputKbps,
-      totalGeneratedPackets,
-      totalDeliveredUniquePackets,
-      totalTransmissionAttempts,
-      totalPacketDrops,
-      dropsByReason,
-      retransmissionCount,
-      duplicateArrivals,
-      filteredPackets,
-      queueUtilisation: {
-        maxPercent: maxNodeUtilPercent,
-        averagePercent: nodeCount > 0 ? sumAverageNodeUtilPercent / nodeCount : 0,
-      },
-      },
-    packets: [...packetRecords.values()],
-    nodeStats,
-    linkStats,
-    eventLog,
+    getVirtualTimeMs: () => virtualTimeMs,
+    isFinished,
+    peekNextTimeMs: () => {
+      const next = queue.peek();
+      return next && next.timeMs <= durationMs ? next.timeMs : undefined;
+    },
+    step: (): SimulationStepResult => {
+      if (isFinished()) {
+        virtualTimeMs = durationMs;
+        return {
+          processed: false,
+          finished: true,
+          virtualTimeMs,
+          emittedEvents: [],
+        };
+      }
+      const event = queue.pop()!;
+      const emittedEvents = processEvent(event);
+      const finished = isFinished();
+      if (finished) {
+        virtualTimeMs = durationMs;
+      }
+      return {
+        processed: true,
+        finished,
+        virtualTimeMs,
+        emittedEvents,
+      };
+    },
+    injectLiveFault: (fault: LiveFaultInput): EventLogEntry[] => {
+      const isNodeFault = fault.action === 'node_down' || fault.action === 'node_up';
+      if (isNodeFault && !nodes.has(fault.targetId)) {
+        throw new Error(`Cannot inject fault: unknown node "${fault.targetId}".`);
+      }
+      if (!isNodeFault && !links.has(fault.targetId)) {
+        throw new Error(`Cannot inject fault: unknown link "${fault.targetId}".`);
+      }
+      const faultEvent = queue.push({
+        timeMs: virtualTimeMs,
+        type: 'FAULT',
+        payload: {
+          faultId: fault.id,
+          targetId: fault.targetId,
+          action: fault.action,
+          value: fault.value,
+        },
+      });
+      // Remove and process immediately if it is at the front of the queue at virtualTimeMs.
+      if (queue.peek()?.seq === faultEvent.seq) {
+        return processEvent(queue.pop()!);
+      }
+      return [];
+    },
+    getLiveNodeStates: () => {
+      const out: Record<string, LiveNodeState> = {};
+      for (const [id, node] of nodes.entries()) {
+        out[id] = {
+          nodeId: id,
+          up: node.up,
+          queuedCount: node.queuedCount,
+          queueCapacity: node.config.queueCapacity,
+        };
+      }
+      return out;
+    },
+    getLiveLinkStates: () => {
+      const out: Record<string, LiveLinkState> = {};
+      for (const [id, link] of links.entries()) {
+        out[id] = {
+          linkId: id,
+          up: link.up,
+          latencyMs: link.latencyMs,
+          packetLoss: link.packetLoss,
+          bandwidthKbps: link.bandwidthKbps,
+        };
+      }
+      return out;
+    },
+    getSnapshot: () => buildResult(virtualTimeMs, false),
+    getResult: () => buildResult(durationMs, true),
   };
+}
+
+/**
+ * Executes a deterministic discrete-event simulation for the given AutoLab scenario.
+ *
+ * Simulation assumptions:
+ * - All simulation timestamps are integer milliseconds.
+ * - Links are directional; ACKs require a valid directed reverse path.
+ * - In-flight packets whose target node or link goes down before arrival are dropped on arrival.
+ * - QoS 2 is explicitly rejected in Phase 1.
+ */
+export function runSimulation(
+  scenarioInput: ScenarioInput | Scenario,
+  options: SimulationOptions = {},
+): SimulationResult {
+  const session = createSimulationSession(scenarioInput, options);
+  while (!session.isFinished()) {
+    session.step();
+  }
+  return session.getResult();
 }
