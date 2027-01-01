@@ -156,10 +156,12 @@ export const ScheduledFaultSchema = z
     targetId: z.string().trim().min(1, 'Fault target ID must be non-empty.'),
     action: FaultActionSchema,
     value: z
-      .number()
-      .finite('Fault value must be finite.')
+      .union([
+        z.number().finite('Fault value must be finite.'),
+        z.boolean(),
+      ])
       .nullish()
-      .transform((v) => v ?? undefined),
+      .transform((v) => (typeof v === 'number' ? v : undefined)),
   })
   .superRefine((fault, ctx) => {
     switch (fault.action) {

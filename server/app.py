@@ -336,6 +336,10 @@ class Fault(BaseModel):
         if not self.id or not self.targetId:
             raise ValueError("Fault id and targetId must be non-empty.")
 
+        if self.action in {"link_down", "link_up", "node_down", "node_up"}:
+            self.value = None
+            return self
+
         if self.action in {"set_packet_loss", "set_latency", "set_bandwidth"}:
             if self.value is None or isinstance(self.value, bool):
                 raise ValueError(
