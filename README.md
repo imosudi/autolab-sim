@@ -1,4 +1,8 @@
-# AutoLab
+<p align="center">
+  <img src="branding/identity/logo-symbol.svg" alt="AutoLab logo" width="88" />
+</p>
+
+<h1 align="center">AutoLab</h1>
 
 <p align="center">
   <strong>Intelligent Systems Simulation</strong>
@@ -9,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/AutoLab-Intelligent%20Systems%20Simulation-087E8B?style=for-the-badge" alt="AutoLab" />
+  <img src="https://img.shields.io/badge/AutoLab-Intelligent%20Systems%20Simulation-14B8A6?style=for-the-badge" alt="AutoLab" />
   <img src="https://img.shields.io/badge/AI-Assisted-4285F4?style=for-the-badge&logo=google" alt="AI Assisted" />
   <img src="https://img.shields.io/badge/Simulation-Deterministic-16A085?style=for-the-badge" alt="Deterministic Simulation" />
 </p>
@@ -306,7 +310,12 @@ The repository separates frontend features, simulation logic, Python backend ser
 
 ```text
 autolab-sim/
-│
+├── branding/
+│   ├──  identity/
+│   ├──   guidelines/
+│   ├──  social/
+│   ├──  application/
+│   └── README.md
 ├── public/
 │   ├── favicon.svg
 │   ├── logo.svg
@@ -376,6 +385,13 @@ autolab-sim/
 │   ├── integration/
 │   ├── determinism/
 │   └── e2e/
+│
+├── branding/
+│   ├── README.md
+│   ├.── application/
+│   ├── guidelines/
+│   ├── identity/
+│   └── social/
 │
 ├── deployment/
 │   ├── Containerfile
@@ -676,6 +692,22 @@ When contributing:
 5. Avoid unnecessary dependencies.
 6. Follow the established TypeScript and Python conventions.
 7. Include relevant documentation for new API endpoints and system models.
+
+## Brand Assets
+
+Brand assets and usage rules are stored in [`branding/`](branding/README.md). See [branding/guidelines/brand-guidelines.md](branding/guidelines/brand-guidelines.md) before adapting the identity.
+
+| Directory | Contents |
+|---|---|
+| `branding/identity/` | Primary, horizontal, symbol, monochrome and favicon SVG variants |
+| `branding/guidelines/` | Brand guidelines, colour tokens (`colour-palette.json`) and typography (`typography.md`) |
+| `branding/application/` | Application icon (`app-icon.png`, `app-icon.svg`) and loading mark |
+| `branding/social/` | GitHub social preview, social banner and project cover |
+
+### Brand Tokens
+
+- **Primary colours:** Midnight Navy (`#0B1220`), Panel Navy (`#111C2E`), Slate (`#1E293B`), Technical Teal (`#14B8A6`), Signal Cyan (`#22D3EE`), Soft White (`#F1F5F9`), Muted Grey (`#94A3B8`)
+- **Typography:** Space Grotesk (headings), Inter (body and UI), JetBrains Mono (code and telemetry)
 
 ## Licence
 
