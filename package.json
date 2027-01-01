@@ -1,0 +1,19 @@
+{
+  "name": "autolab-sim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AutoLab — Deterministic discrete-event simulation core for intelligent systems.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
+

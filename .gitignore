@@ -59,7 +59,7 @@ pids/
 *.pid.lock
 
 # ------------------------------------------------------------------------------
-# Testing & Coverage (Vitest, Playwright, Browser Artifacts)
+# Testing & Coverage (Vitest, Playwright, Browser Artefacts)
 # ------------------------------------------------------------------------------
 coverage/
 .nyc_output/
