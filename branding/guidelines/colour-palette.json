@@ -1,0 +1,23 @@
+{
+  "brand": {
+    "midnight_navy": "#0B1220",
+    "panel_navy": "#111C2E",
+    "slate": "#1E293B",
+    "technical_teal": "#14B8A6",
+    "signal_cyan": "#22D3EE",
+    "soft_white": "#F1F5F9",
+    "muted_grey": "#94A3B8"
+  },
+  "status": {
+    "success_green": "#22C55E",
+    "warning_amber": "#F59E0B",
+    "error_red": "#EF4444"
+  },
+  "usage": {
+    "application_shell": "midnight_navy",
+    "primary_actions": "technical_teal",
+    "simulation_activity": "signal_cyan",
+    "faults_and_warnings": "warning_amber_or_error_red",
+    "surfaces": "panel_navy_and_slate"
+  }
+}

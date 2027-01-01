@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 420" role="img" aria-labelledby="title">
+<title id="title">AutoLab — Describe. Simulate. Experiment.</title>
+<defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#14B8A6"/><stop offset="1" stop-color="#22D3EE"/></linearGradient></defs>
+<g transform="translate(0,-5) scale(.40)"><g fill="none" stroke="url(#brand)" stroke-width="54" stroke-linecap="round"><path d="M340 370 C390 340 450 309 515 281"/><path d="M340 575 C395 545 448 508 505 472"/><path d="M340 575 C325 640 320 700 318 765"/></g>
+<g fill="url(#brand)"><circle cx="510" cy="88" r="40"/><circle cx="337" cy="177" r="40"/><circle cx="669" cy="181" r="40"/><circle cx="141" cy="276" r="40"/><circle cx="841" cy="276" r="40"/><circle cx="340" cy="369" r="66"/><circle cx="515" cy="281" r="64"/><circle cx="680" cy="377" r="56"/><circle cx="145" cy="480" r="40"/><circle cx="505" cy="472" r="64"/><circle cx="845" cy="484" r="40"/><circle cx="340" cy="575" r="66"/><circle cx="670" cy="590" r="56"/><circle cx="141" cy="668" r="40"/><circle cx="495" cy="689" r="56"/><circle cx="845" cy="678" r="40"/><circle cx="318" cy="765" r="44"/><circle cx="669" cy="787" r="40"/><circle cx="503" cy="877" r="40"/></g></g>
+<text x="430" y="195" fill="#0B1220" font-family="Inter,Arial,sans-serif" font-size="150" font-weight="700" letter-spacing="-5">AutoLab</text>
+<text x="438" y="270" fill="#475569" font-family="Inter,Arial,sans-serif" font-size="38" letter-spacing="3">DESCRIBE. SIMULATE. EXPERIMENT.</text></svg>
