@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app import (
+from server.app import (
     AppConfig,
     ConfigError,
     DEFAULT_GEMINI_MODEL,
