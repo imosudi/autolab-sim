@@ -9,7 +9,13 @@ import { useSimStore } from '../../store/useSimStore';
 import { useApiHealth } from '../hooks/useApiHealth';
 import { applyTieredLayout } from '../utils/layout';
 
-export const ScenarioPromptBar: React.FC = () => {
+export interface ScenarioPromptBarProps {
+  promptInputRef?: React.RefObject<HTMLTextAreaElement | null>;
+}
+
+export const ScenarioPromptBar: React.FC<ScenarioPromptBarProps> = ({
+  promptInputRef,
+}) => {
   const [prompt, setPrompt] = useState('');
   const [selectedPreset, setSelectedPreset] = useState('');
   const [newNodeType, setNewNodeType] = useState<NetworkNode['type']>('iot_sensor');
@@ -150,6 +156,7 @@ export const ScenarioPromptBar: React.FC = () => {
       <form className="section-card" onSubmit={handleCompile}>
         <h3 className="section-title">Describe Scenario</h3>
         <textarea
+          ref={promptInputRef}
           className="textarea"
           rows={3}
           value={prompt}

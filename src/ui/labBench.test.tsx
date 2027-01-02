@@ -8,7 +8,13 @@ import {
 import type { Scenario } from '../core/schema';
 import type { CounterfactualPatch, DiagnosisResponse } from '../store/types';
 import { buildExportBundle, useSimStore } from '../store/useSimStore';
-import { App } from './App';
+import { App, DEMO_VIDEO_URL, REPO_URL } from './App';
+import {
+  AUTHOR_AFFILIATION,
+  AUTHOR_LINKEDIN_URL,
+  AUTHOR_NAME,
+  WELCOME_DISMISSED_KEY,
+} from './components/WelcomeModal';
 import { applyTieredLayout } from './utils/layout';
 
 function makeFastScenario(): Scenario {
@@ -110,6 +116,7 @@ describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
   });
 
   beforeEach(() => {
+    window.localStorage.setItem(WELCOME_DISMISSED_KEY, 'true');
     useSimStore.getState()._setControllerFactory(null);
     useSimStore.getState().loadScenario(makeFastScenario(), { experiment: 'A' });
     vi.restoreAllMocks();
@@ -400,6 +407,88 @@ describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
     expect(byId.get('gw-soil')!.y).toBe(585);
     expect(byId.get('broker-agri')!.y).toBe(585);
     expect(byId.get('cloud-agri')!.y).toBe(585);
+  });
+
+  it('WelcomeModal & Header: handles first-visit persistence, Escape, Launch Example, Compile focus, About reopen, and external links', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ status: 'ok', aiConfigured: true, model: 'gemini-3.5-flash-lite' }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    // 1. First visit: modal appears automatically
+    window.localStorage.removeItem(WELCOME_DISMISSED_KEY);
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId('welcome-modal')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Built from scratch during the Build the Future with the Gemini API Hackathon/i,
+      ),
+    ).toBeInTheDocument();
+
+    // Header links check
+    const githubLink = screen.getByRole('link', { name: /GitHub/i });
+    expect(githubLink).toHaveAttribute('href', REPO_URL);
+    expect(githubLink).toHaveAttribute('target', '_blank');
+    expect(githubLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    const demoLink = screen.getByRole('link', { name: /Demo Video/i });
+    expect(demoLink).toHaveAttribute('href', DEMO_VIDEO_URL);
+    expect(demoLink).toHaveAttribute('target', '_blank');
+    expect(demoLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // 2. Close button dismisses and persists preference
+    fireEvent.click(screen.getByLabelText('Close welcome dialog'));
+    expect(screen.queryByTestId('welcome-modal')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(WELCOME_DISMISSED_KEY)).toBe('true');
+
+    // 3. Re-mount after dismissal: modal does not open automatically
+    unmount();
+    const view2 = render(<App />);
+    expect(screen.queryByTestId('welcome-modal')).not.toBeInTheDocument();
+
+    // 4. About button reopens modal on About & Author tab; User Guide tab renders explainer; Escape closes and preserves dismissal
+    fireEvent.click(screen.getByRole('button', { name: /About/i }));
+    expect(screen.getByTestId('welcome-modal')).toBeInTheDocument();
+    const authorLink = screen.getByRole('link', { name: new RegExp(AUTHOR_NAME, 'i') });
+    expect(authorLink).toHaveAttribute('href', AUTHOR_LINKEDIN_URL);
+    expect(authorLink).toHaveAttribute('target', '_blank');
+    expect(authorLink).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText(AUTHOR_AFFILIATION)).toBeInTheDocument();
+    expect(screen.getByText('About AutoLab')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /User Guide/i }));
+    expect(screen.getByText(/Create or Load a Scenario/i)).toBeInTheDocument();
+    expect(screen.getByText(/Inject Live Faults/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('welcome-modal')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem(WELCOME_DISMISSED_KEY)).toBe('true');
+
+    // 5. Compile with Gemini closes modal and focuses prompt textarea without calling /api/compile
+    fireEvent.click(screen.getByRole('button', { name: /About/i }));
+    fireEvent.click(screen.getByTestId('welcome-compile-btn'));
+    expect(screen.queryByTestId('welcome-modal')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByLabelText('Describe Scenario'));
+
+    // 6. Launch with Example Scenario closes modal, loads preset, and starts playback
+    fireEvent.click(screen.getByRole('button', { name: /About/i }));
+    fireEvent.click(screen.getByTestId('welcome-launch-btn'));
+    expect(screen.queryByTestId('welcome-modal')).not.toBeInTheDocument();
+    expect(useSimStore.getState().currentScenario?.name).toBe(
+      scenarioA_CongestedWifiGateway.name,
+    );
+    expect(useSimStore.getState().simulationState).toBe('running');
+
+    // Pause cleanly before teardown
+    act(() => {
+      useSimStore.getState().pauseSim();
+    });
+    view2.unmount();
   });
 });
 

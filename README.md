@@ -2,15 +2,15 @@
   <img src="branding/identity/logo-symbol.svg" alt="AutoLab logo" width="88" />
 </p>
 
-<h1 align="center">AutoLab</h1>
+# AutoLab
 
-<p align="center">
-  <strong>Intelligent Systems Simulation</strong>
-</p>
+**Describe. Simulate. Experiment.**
 
-<p align="center">
-  <em>Describe. Simulate. Experiment.</em>
-</p>
+Natural-language-driven discrete-event IoT & edge network simulator with live fault injection, AI root-cause diagnosis, and A/B experiments.
+
+- **Live App:** `[LIVE_APP_URL]`
+- **Demo Video:** `[DEMO_VIDEO_URL]`
+- **Public Repository:** https://github.com/imosudi/autolab-sim
 
 <p align="center">
   <img src="https://img.shields.io/badge/AutoLab-Intelligent%20Systems%20Simulation-14B8A6?style=for-the-badge" alt="AutoLab" />
@@ -22,7 +22,6 @@
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/React-20232A?style=flat-square&logo=react" alt="React" />
   <img src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask" alt="Flask" />
   <img src="https://img.shields.io/badge/Gunicorn-499848?style=flat-square&logo=gunicorn&logoColor=white" alt="Gunicorn" />
@@ -31,11 +30,132 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Testing-Vitest-6E9F18?style=flat-square&logo=vitest" alt="Vitest" />
-  <img src="https://img.shields.io/badge/Testing-Playwright-2EAD33?style=flat-square&logo=playwright" alt="Playwright" />
   <img src="https://img.shields.io/badge/Testing-pytest-0A9EDC?style=flat-square&logo=pytest" alt="pytest" />
   <img src="https://img.shields.io/badge/Deployment-Containerised-2496ED?style=flat-square&logo=docker" alt="Containerised Deployment" />
-  <img src="https://img.shields.io/badge/Status-In%20Development-orange?style=flat-square" alt="Development Status" />
 </p>
+
+---
+
+## Problem
+
+Modelling connected IoT and edge-computing networks, reproducing transient link or node faults, diagnosing cascading queue congestion or QoS 1 retransmission storms, and comparing alternative topologies typically requires assembling a physical hardware testbed or maintaining fragile ad-hoc scripts. Engineers need a fast, reproducible environment to test failure modes and evaluate architectural changes before deploying to real infrastructure.
+
+## Who It Helps
+
+- **IoT and edge-computing engineers** designing sensor, gateway, and backhaul architectures.
+- **Distributed-systems developers** testing failover paths, queue bounds, and retry behaviour.
+- **Network researchers and students** studying discrete-event queueing, latency, and packet loss.
+- **Systems engineers** evaluating network resilience and counterfactual design trade-offs.
+
+## How It Works
+
+AutoLab follows a three-stage experimental workflow that keeps deterministic simulation separate from AI assistance:
+
+1. **Describe:** Enter a natural-language description of an IoT/edge topology (or pick a reference preset). Gemini compiles the prompt into validated scenario JSON.
+2. **Simulate:** A deterministic TypeScript discrete-event simulation engine (`src/core/`) executes the scenario inside a browser Web Worker using a seeded Mulberry32 PRNG and binary min-heap event queue.
+3. **Experiment:** Inject live faults, inspect authoritative metrics and event logs, request Gemini root-cause diagnosis, and apply a validated counterfactual patch to spawn and compare **Experiment B** against **Experiment A**.
+
+## How Gemini API Is Used
+
+AutoLab integrates Google Gemini through a stateless Python Flask proxy (`server/app.py`) exposing two structured-output endpoints:
+
+### `POST /api/compile`
+
+- Receives a natural-language scenario description.
+- Uses Gemini Structured Outputs (`response_mime_type="application/json"` with the Pydantic `Scenario` JSON schema) to generate simulation JSON.
+- Validates the returned scenario against the Pydantic schema and directed-topology semantic rules before returning it to the frontend.
+
+### `POST /api/diagnose`
+
+- Receives the active scenario configuration, authoritative simulation metrics, and sampled event-log evidence.
+- Uses Gemini Structured Outputs (`DiagnosisResponse`) to identify evidence-backed root causes and remediation strategies.
+- Produces a validated partial `counterfactualPatch` that the frontend applies to a copy of Experiment A to create Experiment B.
+
+### Architectural Separation
+
+- **Gemini** provides natural-language scenario compilation and evidence-based diagnostic assistance.
+- **Flask proxy (`server/app.py`)** handles request validation, rate limiting, Gemini orchestration, and SPA static serving.
+- **Deterministic simulation core (`src/core/`)** owns all discrete-event scheduling, routing, queueing, edge filtering, QoS 0/1 semantics, and metrics calculation.
+- **Web Worker (`src/ui/workers/simulation.worker.ts`)** executes simulation workloads off the browser main thread.
+- All simulation metrics, latencies, drops, and event outcomes are computed exclusively by the deterministic engine—never generated by Gemini.
+
+## Quick Start and Portable Deployment
+
+Clone the repository:
+
+```bash
+git clone https://github.com/imosudi/autolab-sim.git && cd autolab-sim
+```
+
+### Local Development
+
+```bash
+# Install frontend dependencies
+npm ci
+
+# Create Python environment and install backend dependencies
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r server/requirements.txt
+
+# Configure environment variables
+cp .env.example .env
+```
+
+Edit `.env`:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_supported_gemini_model
+PORT=8080
+```
+
+Start the Flask API proxy and Vite frontend in separate terminals:
+
+```bash
+# Terminal 1: Flask API proxy (port 8080)
+source .venv/bin/activate
+flask --app server.app run --debug --port 8080
+
+# Terminal 2: Vite frontend dev server (proxies /api -> localhost:8080)
+npm run dev
+```
+
+### Container Build and Run
+
+**Podman build**
+
+```bash
+podman build -t autolab:latest -f Containerfile .
+```
+
+**Docker build**
+
+```bash
+docker build -t autolab:latest -f Containerfile .
+```
+
+**Podman run**
+
+```bash
+podman run --rm \
+  --name autolab \
+  -p 8080:8080 \
+  --env-file .env \
+  autolab:latest
+```
+
+**Compose deployment (`compose.yml`)**
+
+```bash
+# Podman Compose
+podman compose up --build -d
+
+# Docker Compose
+docker compose up --build -d
+```
+
+For full container hardening, helper scripts (`./scripts/*.sh`), and troubleshooting, see [docs/deployment.md](docs/deployment.md).
 
 ---
 
@@ -429,14 +549,13 @@ autolab-sim/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/USERNAME/autolab-sim.git
-cd autolab-sim
+git clone https://github.com/imosudi/autolab-sim.git && cd autolab-sim
 ```
 
 ### 2. Install Frontend Dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 3. Configure the Python Backend
@@ -477,19 +596,8 @@ GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=your_supported_gemini_model
 
 # Application server
-PORT=8000
-FLASK_DEBUG=true
+PORT=8080
 ```
-
-The production configuration should disable Flask debug mode.
-
-**Security considerations:**
-
-- Never expose `GEMINI_API_KEY` through `VITE_` environment variables.
-- Never commit `.env` or other files containing credentials.
-- Keep production credentials in server-side environment configuration.
-- Apply request validation, rate limiting and appropriate proxy trust settings.
-- Do not expose debug endpoints or interactive debugging facilities in production.
 
 ### 5. Start the Development Environment
 
@@ -503,10 +611,10 @@ Start the Flask backend in a separate terminal:
 
 ```bash
 source .venv/bin/activate
-flask --app server.wsgi run --debug --port 8000
+flask --app server.app run --debug --port 8080
 ```
 
-Configure the Vite development server to proxy `/api` requests to the Flask backend.
+Vite proxies `/api` requests to `http://localhost:8080`.
 
 ### 6. Production Build
 
@@ -520,11 +628,13 @@ Start the production application using Gunicorn:
 
 ```bash
 gunicorn \
-  --bind 0.0.0.0:8000 \
+  --bind 0.0.0.0:8080 \
   --workers 2 \
+  --threads 4 \
+  --timeout 60 \
   --access-logfile - \
   --error-logfile - \
-  server.wsgi:app
+  server.app:app
 ```
 
 The Flask application serves the compiled SPA from `dist/` and handles the `/api/*` endpoints.

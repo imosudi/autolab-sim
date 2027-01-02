@@ -508,6 +508,348 @@ body,
   color: #94a3b8 !important;
 }
 
+/* Header utility controls */
+.lab-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lab-header-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.lab-header-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.header-util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.header-util-btn:hover {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  color: var(--accent-cyan);
+}
+
+/* Welcome / About Modal */
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.welcome-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 20px 22px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text-primary);
+}
+
+.welcome-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.welcome-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.welcome-logo {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.welcome-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.welcome-tagline {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--accent-cyan);
+}
+
+.welcome-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid #334155;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.welcome-close-btn:hover {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.welcome-description {
+  margin: 0;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.welcome-steps {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.welcome-step {
+  background: var(--bg-shell);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.welcome-step-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+}
+
+.welcome-step-text {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.welcome-step-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.welcome-disclosure {
+  background: rgba(30, 41, 59, 0.45);
+  border-left: 2px solid var(--accent-teal);
+  border-radius: 4px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.welcome-disclosure p {
+  margin: 0;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.welcome-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid #334155;
+  padding-bottom: 8px;
+}
+
+.welcome-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.welcome-tab-btn:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.welcome-tab-btn.active {
+  background: var(--bg-surface);
+  border-color: #334155;
+  color: var(--accent-cyan);
+}
+
+.welcome-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome-guide-item {
+  background: var(--bg-shell);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px 11px;
+}
+
+.welcome-guide-item strong {
+  display: block;
+  font-size: 11.5px;
+  color: var(--accent-cyan);
+  margin-bottom: 3px;
+}
+
+.welcome-guide-item p {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.welcome-about {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.welcome-author-card {
+  background: var(--bg-shell);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.welcome-author-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.welcome-author-icon {
+  color: var(--accent-cyan);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.welcome-author-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.welcome-author-value {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.welcome-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--accent-cyan);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.welcome-link:hover {
+  text-decoration: underline;
+}
+
+.welcome-about-section h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.welcome-about-section p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.welcome-about-section p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+  .header-util-label,
+  .lab-header-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .welcome-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-step-arrow {
+    transform: rotate(90deg);
+    padding: 2px 0;
+  }
+}
+
 @media (max-width: 1100px) {
   .lab-workspace {
     grid-template-columns: 250px 1fr 310px;
