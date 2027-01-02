@@ -533,51 +533,81 @@ The exact worker configuration should be adjusted according to deployment resour
 
 ## Containerised Deployment
 
-AutoLab is designed for single-container deployment using a multi-stage Containerfile.
+AutoLab packages the compiled React frontend and Python Flask + Gunicorn backend into a single portable container using a root-level multi-stage [`Containerfile`](Containerfile) and [`compose.yml`](compose.yml).
 
-### Build Architecture
+For full operational details, security hardening, reverse-proxy setup, and cloud PaaS notes, see the [Deployment Guide](docs/deployment.md).
 
-**Stage 1: Frontend build**
+### Prerequisites
 
-- Base image: `node:22-alpine`.
-- Install frontend dependencies.
-- Build the React application.
-- Generate production assets in `dist/`.
+- **Podman** (with `podman-compose` or `podman compose`) **or** **Docker** (with `docker compose`).
+- Optional: a Google Gemini API key for AI scenario compilation and root-cause diagnosis. AutoLab runs locally without AI credentials for manual/preset simulation.
 
-**Stage 2: Python runtime**
+### Container Architecture
 
-- Base image: `python:3.12-slim`.
-- Install production Python dependencies.
-- Copy the Flask application.
-- Copy the compiled frontend assets.
-- Configure Gunicorn.
-- Run under a dedicated non-root user.
+- **Stage 1 (`node:22-alpine`):** Installs Node dependencies with `npm ci` and compiles the React SPA into `/app/dist`.
+- **Stage 2 (`python:3.12-slim`):** Installs pinned Python runtime dependencies from `server/requirements.lock`, copies `/app/dist` and `server/`, and runs Gunicorn (`server.app:app`) on port `8080` as the non-root `autolab` user (`UID 10001`). Node.js and development artefacts are excluded from the runtime image.
 
-### Build the Container Image
+### Initial Setup & Environment Configuration
+
+Run the setup script to detect your container runtime and create `.env` from [`.env.example`](.env.example) without overwriting existing credentials:
 
 ```bash
-podman build \
-  -f deployment/Containerfile \
-  -t autolab-sim:latest .
+./scripts/setup.sh
 ```
 
-### Run the Container
+Key environment variables in `.env`:
+
+| Variable | Consumed By | Default | Purpose |
+|---|---|---|---|
+| `HOST_PORT` | Compose | `8080` | Host port mapped to container port `8080` |
+| `GEMINI_API_KEY` | Flask | *(empty)* | Google Gemini API credential |
+| `GEMINI_MODEL` | Flask | `gemini-3.5-flash-lite` | Configurable Gemini model ID |
+| `PORT` | Flask / Gunicorn | `8080` | Internal container HTTP port |
+| `RATE_LIMIT_RPM` | Flask | `20` | Per-IP API rate limit (requests/minute) |
+
+### Build, Run, Health Check & Stop
+
+Using the portable helper scripts (set `CONTAINER_RUNTIME=docker` or `CONTAINER_RUNTIME=podman` to choose a specific runtime):
 
 ```bash
-podman run -d \
-  --name autolab-sim \
-  -p 8000:8000 \
-  --env-file .env \
-  autolab-sim:latest
+# Build image (autolab-sim:latest)
+./scripts/build.sh
+
+# Start service via Compose
+./scripts/run.sh
+
+# Verify /api/health
+./scripts/healthcheck.sh
+
+# Stop service cleanly (preserves .env and built image)
+./scripts/stop.sh
 ```
 
-### Access the Application
+Or run Docker / Podman commands directly:
 
-```text
-http://localhost:8000
+```bash
+# Docker
+docker build -f Containerfile -t autolab-sim:latest .
+docker compose -f compose.yml up -d
+docker compose -f compose.yml down
+
+# Podman
+podman build -f Containerfile -t autolab-sim:latest .
+podman-compose -f compose.yml up -d
+podman-compose -f compose.yml down
 ```
 
-Docker users can substitute `docker` for `podman`.
+### Access & Health Monitoring
+
+- **Application URL:** `http://127.0.0.1:8080` (or `http://127.0.0.1:${HOST_PORT}`)
+- **Health-check URL:** `http://127.0.0.1:8080/api/health`
+
+### Troubleshooting
+
+- **Port already in use:** Set `HOST_PORT=8081` in `.env` (or prefix `HOST_PORT=8081 ./scripts/run.sh`).
+- **Gemini shows "Not Configured":** Ensure `GEMINI_API_KEY` is populated in `.env` and restart with `./scripts/stop.sh && ./scripts/run.sh`.
+- **Stale assets after rebuild:** Hard-refresh the browser (`Ctrl+Shift+R`) after rebuilding the image.
+- **Inspect container logs:** `docker compose -f compose.yml logs -f autolab` (or `podman-compose -f compose.yml logs -f autolab`).
 
 The container image is designed to be adaptable to:
 

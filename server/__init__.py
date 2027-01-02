@@ -1,0 +1,2 @@
+"""AutoLab Flask backend package."""
+

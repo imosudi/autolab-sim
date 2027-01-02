@@ -1,0 +1,46 @@
+services:
+  autolab:
+    image: autolab-sim:latest
+    build:
+      context: .
+      dockerfile: Containerfile
+
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      PORT: 8080
+      RATE_LIMIT_RPM: ${RATE_LIMIT_RPM:-20}
+      MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-1048576}
+      GEMINI_TIMEOUT: ${GEMINI_TIMEOUT:-30}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+
+    restart: unless-stopped
+
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    mem_limit: 512m
+    cpus: "1.0"
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+

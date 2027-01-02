@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import logoSymbolUrl from '../../branding/identity/logo-symbol.svg';
 import { useSimStore } from '../store/useSimStore';
 import { DiagnosisPanel } from './components/DiagnosisPanel';
 import { ExperimentComparison } from './components/ExperimentComparison';
@@ -25,7 +26,7 @@ export const App: React.FC = () => {
     <div className="lab-shell">
       <header className="lab-header">
         <div className="lab-brand">
-          <img src="/branding/identity/logo-symbol.svg" alt="AutoLab" />
+          <img src={logoSymbolUrl} alt="AutoLab" />
           <span className="lab-brand-title">AutoLab</span>
           <span className="lab-brand-subtitle">
             {currentScenario ? currentScenario.name : 'No scenario loaded'}
