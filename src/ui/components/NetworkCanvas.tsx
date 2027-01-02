@@ -102,27 +102,52 @@ export const NetworkCanvas: React.FC = () => {
 
   const flowEdges = useMemo<AutoLabFlowEdge[]>(() => {
     if (!currentScenario) return [];
+    const nodePosById = new Map(
+      currentScenario.nodes.map((n) => [n.id, n.position]),
+    );
+    const linkPairs = new Set(
+      currentScenario.links.map((l) => `${l.source}->${l.target}`),
+    );
+
     return currentScenario.links.map((link) => {
       const live = liveLinks[link.id];
       const linkPackets = activePackets.filter((p) => p.linkId === link.id);
+      const srcPos = nodePosById.get(link.source);
+      const tgtPos = nodePosById.get(link.target);
+      const hasForwardCounterpart = linkPairs.has(`${link.target}->${link.source}`);
+      const isReturnLink =
+        hasForwardCounterpart &&
+        srcPos !== undefined &&
+        tgtPos !== undefined &&
+        srcPos.x > tgtPos.x + 20;
+      const isUp = live?.up ?? link.up;
+      const isSelected = selectedEdgeId === link.id;
+
       return {
         id: link.id,
         source: link.source,
         target: link.target,
         type: 'autolabEdge',
-        selected: selectedEdgeId === link.id,
+        selected: isSelected,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: live?.up ?? link.up ? '#38BDF8' : '#EF4444',
+          color: !isUp
+            ? '#EF4444'
+            : isSelected
+              ? '#22D3EE'
+              : isReturnLink
+                ? '#475569'
+                : '#38BDF8',
         },
         data: {
           link,
-          up: live?.up ?? link.up,
+          up: isUp,
           latencyMs: live?.latencyMs ?? link.latencyMs,
           packetLoss: live?.packetLoss ?? link.packetLoss,
           bandwidthKbps: live?.bandwidthKbps ?? link.bandwidthKbps,
           packets: linkPackets,
           virtualTimeMs,
+          isReturnLink,
         },
       };
     });

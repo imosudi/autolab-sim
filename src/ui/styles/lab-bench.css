@@ -488,6 +488,19 @@ body,
   color: #fca5a5;
 }
 
+.rf-edge-pill--return {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(51, 65, 85, 0.55);
+  color: #64748b;
+  opacity: 0.65;
+}
+
+.rf-edge-pill--return:hover {
+  color: #cbd5e1;
+  border-color: rgba(100, 116, 139, 0.85);
+  opacity: 1;
+}
+
 /* Dark-mode React Flow controls & attribution */
 .react-flow__controls {
   background: #0f172a;

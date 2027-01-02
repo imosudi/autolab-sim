@@ -17,6 +17,7 @@ export interface NetworkEdgeData extends Record<string, unknown> {
   bandwidthKbps: number;
   packets: PacketState[];
   virtualTimeMs: number;
+  isReturnLink?: boolean;
 }
 
 export type AutoLabFlowEdge = Edge<NetworkEdgeData, 'autolabEdge'>;
@@ -65,18 +66,25 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
     const medium = data?.link.medium ?? 'wifi';
     const packets = data?.packets ?? [];
     const virtualTimeMs = data?.virtualTimeMs ?? 0;
+    const isReturnLink = data?.isReturnLink ?? false;
 
-    const congested = up && (packetLoss >= 0.08 || bandwidthKbps <= 150);
+    const congested = up && !isReturnLink && (packetLoss >= 0.08 || bandwidthKbps <= 150);
     const stroke = !up
       ? '#EF4444'
       : selected
         ? '#22D3EE'
-        : congested
-          ? '#F59E0B'
-          : '#38BDF8';
+        : isReturnLink
+          ? '#64748B'
+          : congested
+            ? '#F59E0B'
+            : '#38BDF8';
 
-    const isReverse = targetX < sourceX - 20;
-    const isForward = targetX > sourceX + 20;
+    const strokeWidth = selected ? 2.5 : isReturnLink ? 1.2 : 1.75;
+    const strokeDasharray = !up ? '5 4' : isReturnLink ? '4 5' : undefined;
+    const strokeOpacity = !up ? 0.55 : selected ? 0.95 : isReturnLink ? 0.42 : 0.9;
+
+    const isReverse = isReturnLink || targetX < sourceX - 20;
+    const isForward = !isReturnLink && targetX > sourceX + 20;
     const pillOffsetY = isReverse ? 14 : isForward ? -10 : 0;
 
     return (
@@ -87,9 +95,9 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
           markerEnd={markerEnd}
           style={{
             stroke,
-            strokeWidth: selected ? 2.5 : 1.75,
-            strokeDasharray: !up ? '5 4' : undefined,
-            opacity: up ? 0.9 : 0.55,
+            strokeWidth,
+            strokeDasharray,
+            opacity: strokeOpacity,
           }}
         />
 
@@ -115,14 +123,15 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
         <EdgeLabelRenderer>
           <div
             data-testid={`rf-edge-label-${id}`}
-            className={`rf-edge-pill${!up ? ' rf-edge-pill--down' : selected ? ' rf-edge-pill--selected' : ''}`}
-            title={`${medium.toUpperCase()} · ${bandwidthKbps} kbps · ${latencyMs} ms · ${Math.round(packetLoss * 100)}% loss`}
+            className={`rf-edge-pill${!up ? ' rf-edge-pill--down' : selected ? ' rf-edge-pill--selected' : isReturnLink ? ' rf-edge-pill--return' : ''}`}
+            title={`${isReturnLink ? 'Return ACK · ' : ''}${medium.toUpperCase()} · ${bandwidthKbps} kbps · ${latencyMs} ms · ${Math.round(packetLoss * 100)}% loss`}
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY + pillOffsetY}px)`,
-              zIndex: 20,
+              zIndex: isReturnLink && !selected ? 12 : 20,
             }}
           >
+            {isReturnLink ? '↩ ' : ''}
             {bandwidthKbps}k · {latencyMs}ms
             {packetLoss > 0 ? ` · ${Math.round(packetLoss * 100)}%` : ''}
             {!up ? ' · DOWN' : ''}
