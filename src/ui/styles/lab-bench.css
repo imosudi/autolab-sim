@@ -432,6 +432,82 @@ body,
   color: var(--text-secondary);
 }
 
+/* Edge label pill */
+.rf-edge-pill {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  color: #e2e8f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.3;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: all;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.rf-edge-pill--selected {
+  border-color: #22d3ee;
+  color: #f8fafc;
+}
+
+.rf-edge-pill--down {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+/* Dark-mode React Flow controls & attribution */
+.react-flow__controls {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: #0f172a;
+  border: none;
+  border-bottom: 1px solid #334155;
+  color: #94a3b8;
+  fill: #94a3b8;
+  stroke: #94a3b8;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.react-flow__controls-button svg {
+  fill: #94a3b8;
+  stroke: #94a3b8;
+}
+
+.react-flow__controls-button:hover {
+  background: #1e293b;
+  color: #22d3ee;
+}
+
+.react-flow__controls-button:hover svg {
+  fill: #22d3ee;
+  stroke: #22d3ee;
+}
+
+.react-flow__attribution {
+  background: rgba(15, 23, 42, 0.65) !important;
+  color: #64748b !important;
+  border-radius: 4px;
+  opacity: 0.55;
+  font-size: 10px;
+}
+
+.react-flow__attribution a {
+  color: #94a3b8 !important;
+}
+
 @media (max-width: 1100px) {
   .lab-workspace {
     grid-template-columns: 250px 1fr 310px;

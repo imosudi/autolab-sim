@@ -6,6 +6,7 @@ import {
 import type { NetworkNode } from '../../core/schema';
 import { useSimStore } from '../../store/useSimStore';
 import { useApiHealth } from '../hooks/useApiHealth';
+import { applyTieredLayout } from '../utils/layout';
 
 export const ScenarioPromptBar: React.FC = () => {
   const [prompt, setPrompt] = useState('');
@@ -26,6 +27,7 @@ export const ScenarioPromptBar: React.FC = () => {
 
   const compileScenarioFromPrompt = useSimStore((s) => s.compileScenarioFromPrompt);
   const loadScenario = useSimStore((s) => s.loadScenario);
+  const applyNodeLayout = useSimStore((s) => s.applyNodeLayout);
   const setManualMode = useSimStore((s) => s.setManualMode);
   const updateScenarioManual = useSimStore((s) => s.updateScenarioManual);
   const injectFault = useSimStore((s) => s.injectFault);
@@ -33,7 +35,15 @@ export const ScenarioPromptBar: React.FC = () => {
   const handleCompile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!prompt.trim() || isCompiling) return;
-    await compileScenarioFromPrompt(prompt);
+    const compiled = await compileScenarioFromPrompt(prompt);
+    if (compiled) {
+      applyNodeLayout(applyTieredLayout(compiled));
+    }
+  };
+
+  const handleResetLayout = () => {
+    if (!currentScenario) return;
+    applyNodeLayout(applyTieredLayout(currentScenario));
   };
 
   const handlePresetChange = (presetKey: string) => {
@@ -152,6 +162,14 @@ export const ScenarioPromptBar: React.FC = () => {
           <option value="scenarioA">6 ESP32 Nodes + Congested Wi-Fi Gateway</option>
           <option value="scenarioB">Multi-Hop Failover with Edge Filtering</option>
         </select>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={!currentScenario}
+          onClick={handleResetLayout}
+        >
+          Reset Layout
+        </button>
       </div>
 
       <div className="section-card">

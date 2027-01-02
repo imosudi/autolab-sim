@@ -9,6 +9,7 @@ import type { Scenario } from '../core/schema';
 import type { CounterfactualPatch, DiagnosisResponse } from '../store/types';
 import { buildExportBundle, useSimStore } from '../store/useSimStore';
 import { App } from './App';
+import { applyTieredLayout } from './utils/layout';
 
 function makeFastScenario(): Scenario {
   return {
@@ -308,6 +309,79 @@ describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
         scenarioB_MultiHopFailover.name,
       );
     });
+  });
+
+  it('Layout: arranges 8 sensors, gateway, broker, and cloud into non-overlapping centred tiers', () => {
+    const scenario: Scenario = {
+      name: '8-Sensor Soil Moisture Edge Filtering',
+      description: 'Eight soil moisture sensors with edge gateway, broker, and cloud.',
+      durationSec: 30,
+      seed: 42,
+      nodes: [
+        ...Array.from({ length: 8 }, (_, i) => ({
+          id: `soil-${i + 1}`,
+          label: `Soil Moisture ${i + 1}`,
+          type: 'iot_sensor' as const,
+          publishIntervalMs: 500,
+          payloadBytes: 128,
+          qos: 1 as const,
+          queueCapacity: 30,
+          edgeFilterRatio: 0,
+          position: { x: 0, y: 0 },
+        })),
+        {
+          id: 'gw-soil',
+          label: 'Field Edge Gateway',
+          type: 'edge_gateway' as const,
+          payloadBytes: 128,
+          qos: 0 as const,
+          queueCapacity: 40,
+          edgeFilterRatio: 0.35,
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: 'broker-agri',
+          label: 'Agri MQTT Broker',
+          type: 'mqtt_broker' as const,
+          payloadBytes: 128,
+          qos: 0 as const,
+          queueCapacity: 80,
+          edgeFilterRatio: 0,
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: 'cloud-agri',
+          label: 'Agri Cloud Server',
+          type: 'cloud_server' as const,
+          payloadBytes: 128,
+          qos: 0 as const,
+          queueCapacity: 100,
+          edgeFilterRatio: 0,
+          position: { x: 0, y: 0 },
+        },
+      ],
+      links: [],
+      faults: [],
+    };
+
+    const laidOut = applyTieredLayout(scenario);
+    const byId = new Map(laidOut.nodes.map((n) => [n.id, n.position]));
+
+    // Column x spacing = 360px
+    expect(byId.get('soil-1')!.x).toBe(60);
+    expect(byId.get('gw-soil')!.x).toBe(420);
+    expect(byId.get('broker-agri')!.x).toBe(780);
+    expect(byId.get('cloud-agri')!.x).toBe(1140);
+
+    // Row y spacing = 150px
+    for (let i = 1; i < 8; i++) {
+      expect(byId.get(`soil-${i + 1}`)!.y - byId.get(`soil-${i}`)!.y).toBe(150);
+    }
+
+    // Single-node tiers vertically centred against 8-row height ((7 * 150) / 2 = 525 -> 60 + 525 = 585)
+    expect(byId.get('gw-soil')!.y).toBe(585);
+    expect(byId.get('broker-agri')!.y).toBe(585);
+    expect(byId.get('cloud-agri')!.y).toBe(585);
   });
 });
 

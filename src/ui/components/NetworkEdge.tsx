@@ -111,20 +111,15 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
         <EdgeLabelRenderer>
           <div
             data-testid={`rf-edge-label-${id}`}
+            className={`rf-edge-pill${!up ? ' rf-edge-pill--down' : selected ? ' rf-edge-pill--selected' : ''}`}
+            title={`${medium.toUpperCase()} · ${bandwidthKbps} kbps · ${latencyMs} ms · ${Math.round(packetLoss * 100)}% loss`}
             style={{
               position: 'absolute',
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-              background: '#0B1220',
-              border: `1px solid ${!up ? '#EF4444' : selected ? '#22D3EE' : '#283548'}`,
-              borderRadius: 4,
-              padding: '2px 5px',
-              fontSize: 10,
-              color: '#94A3B8',
-              pointerEvents: 'all',
-              fontFamily: 'var(--font-mono)',
+              zIndex: 20,
             }}
           >
-            {medium.toUpperCase()} · {bandwidthKbps}k · {latencyMs}ms
+            {bandwidthKbps}k · {latencyMs}ms
             {packetLoss > 0 ? ` · ${Math.round(packetLoss * 100)}%` : ''}
             {!up ? ' · DOWN' : ''}
           </div>

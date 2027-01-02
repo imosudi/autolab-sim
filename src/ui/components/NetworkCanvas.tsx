@@ -7,6 +7,7 @@ import {
   ReactFlow,
   type Connection,
   type OnNodesChange,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useSimStore } from '../../store/useSimStore';
@@ -25,12 +26,14 @@ export const NetworkCanvas: React.FC = () => {
   const manualMode = useSimStore((s) => s.manualMode);
   const selectedNodeId = useSimStore((s) => s.selectedNodeId);
   const selectedEdgeId = useSimStore((s) => s.selectedEdgeId);
+  const layoutVersion = useSimStore((s) => s.layoutVersion);
   const selectNode = useSimStore((s) => s.selectNode);
   const selectEdge = useSimStore((s) => s.selectEdge);
   const updateNodePosition = useSimStore((s) => s.updateNodePosition);
   const updateScenarioManual = useSimStore((s) => s.updateScenarioManual);
 
   const isDraggingRef = useRef(false);
+  const rfInstanceRef = useRef<ReactFlowInstance<AutoLabFlowNode, AutoLabFlowEdge> | null>(null);
 
   const buildFlowNodes = useCallback((): AutoLabFlowNode[] => {
     if (!currentScenario) return [];
@@ -51,6 +54,14 @@ export const NetworkCanvas: React.FC = () => {
       };
     });
   }, [currentScenario, liveNodes, selectedNodeId]);
+
+  useEffect(() => {
+    if (layoutVersion === 0) return;
+    const rafId = requestAnimationFrame(() => {
+      void rfInstanceRef.current?.fitView({ padding: 0.15, duration: 250 });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [layoutVersion]);
 
   const [nodes, setNodes] = React.useState<AutoLabFlowNode[]>(buildFlowNodes);
 
@@ -80,6 +91,14 @@ export const NetworkCanvas: React.FC = () => {
       });
     });
   }, [currentScenario, liveNodes, selectedNodeId]);
+
+  useEffect(() => {
+    if (layoutVersion === 0) return;
+    const rafId = requestAnimationFrame(() => {
+      void rfInstanceRef.current?.fitView({ padding: 0.15, duration: 250 });
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [layoutVersion]);
 
   const flowEdges = useMemo<AutoLabFlowEdge[]>(() => {
     if (!currentScenario) return [];
@@ -163,6 +182,9 @@ export const NetworkCanvas: React.FC = () => {
         edges={flowEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        onInit={(instance) => {
+          rfInstanceRef.current = instance;
+        }}
         onNodesChange={onNodesChange}
         onNodeDragStart={onNodeDragStart}
         onNodeDragStop={onNodeDragStop}

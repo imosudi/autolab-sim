@@ -58,12 +58,14 @@ export interface SimStoreState {
 
   selectedNodeId: string | null;
   selectedEdgeId: string | null;
+  layoutVersion: number;
   errorMessage: string | null;
 }
 
 export interface SimStoreActions {
   loadScenario: (scenario: Scenario, options?: { experiment?: 'A' | 'B'; keepExperimentA?: boolean }) => void;
   updateNodePosition: (nodeId: string, position: { x: number; y: number }) => void;
+  applyNodeLayout: (laidOutScenario: Scenario) => void;
   updateScenarioManual: (scenario: Scenario) => boolean;
   setManualMode: (enabled: boolean) => void;
   setSpeedMultiplier: (speed: SpeedMultiplier) => void;
@@ -775,6 +777,7 @@ export const useSimStore = create<SimStore>((set, get) => {
 
     selectedNodeId: null,
     selectedEdgeId: null,
+    layoutVersion: 0,
     errorMessage: null,
 
     _setControllerFactory: (factory) => {
@@ -823,8 +826,40 @@ export const useSimStore = create<SimStore>((set, get) => {
         appliedPatch: targetExp === 'A' && !options?.keepExperimentA ? null : state.appliedPatch,
         selectedNodeId: null,
         selectedEdgeId: null,
+        layoutVersion: state.layoutVersion + 1,
         errorMessage: null,
       }));
+    },
+
+    applyNodeLayout: (laidOutScenario) => {
+      set((state) => {
+        if (!state.currentScenario) return state;
+        const posById = new Map(
+          laidOutScenario.nodes.map((n) => [n.id, n.position]),
+        );
+        const applyPositions = (s: Scenario | null): Scenario | null =>
+          s
+            ? {
+                ...s,
+                nodes: s.nodes.map((n) => {
+                  const pos = posById.get(n.id);
+                  return pos ? { ...n, position: pos } : n;
+                }),
+              }
+            : null;
+        return {
+          currentScenario: applyPositions(state.currentScenario),
+          scenarioA:
+            state.activeExperiment === 'A'
+              ? applyPositions(state.scenarioA)
+              : state.scenarioA,
+          scenarioB:
+            state.activeExperiment === 'B'
+              ? applyPositions(state.scenarioB)
+              : state.scenarioB,
+          layoutVersion: state.layoutVersion + 1,
+        };
+      });
     },
 
     updateNodePosition: (nodeId, position) => {
