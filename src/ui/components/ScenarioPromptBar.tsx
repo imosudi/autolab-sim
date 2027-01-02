@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  scenarioA_CongestedWifiGateway,
-  scenarioB_MultiHopFailover,
+  REFERENCE_PRESETS,
+  type PresetCategory,
+  type PresetEntry,
 } from '../../core/examples';
 import type { NetworkNode } from '../../core/schema';
 import { useSimStore } from '../../store/useSimStore';
@@ -10,6 +11,7 @@ import { applyTieredLayout } from '../utils/layout';
 
 export const ScenarioPromptBar: React.FC = () => {
   const [prompt, setPrompt] = useState('');
+  const [selectedPreset, setSelectedPreset] = useState('');
   const [newNodeType, setNewNodeType] = useState<NetworkNode['type']>('iot_sensor');
   const [lossInput, setLossInput] = useState('0.25');
   const [bandwidthInput, setBandwidthInput] = useState('150');
@@ -37,6 +39,7 @@ export const ScenarioPromptBar: React.FC = () => {
     if (!prompt.trim() || isCompiling) return;
     const compiled = await compileScenarioFromPrompt(prompt);
     if (compiled) {
+      setSelectedPreset('');
       applyNodeLayout(applyTieredLayout(compiled));
     }
   };
@@ -46,11 +49,23 @@ export const ScenarioPromptBar: React.FC = () => {
     applyNodeLayout(applyTieredLayout(currentScenario));
   };
 
+  const groupedPresets = useMemo(() => {
+    const groups = new Map<PresetCategory, PresetEntry[]>();
+    for (const entry of REFERENCE_PRESETS) {
+      const list = groups.get(entry.category) ?? [];
+      list.push(entry);
+      groups.set(entry.category, list);
+    }
+    return [...groups.entries()];
+  }, []);
+
   const handlePresetChange = (presetKey: string) => {
-    if (presetKey === 'scenarioA') {
-      loadScenario(scenarioA_CongestedWifiGateway, { experiment: 'A' });
-    } else if (presetKey === 'scenarioB') {
-      loadScenario(scenarioB_MultiHopFailover, { experiment: 'A' });
+    setSelectedPreset(presetKey);
+    const match = REFERENCE_PRESETS.find((entry) => entry.key === presetKey);
+    if (match) {
+      loadScenario(applyTieredLayout(structuredClone(match.scenario)), {
+        experiment: 'A',
+      });
     }
   };
 
@@ -156,11 +171,19 @@ export const ScenarioPromptBar: React.FC = () => {
         <select
           className="select"
           aria-label="Select preset scenario"
-          defaultValue="scenarioA"
+          value={selectedPreset}
           onChange={(e) => handlePresetChange(e.target.value)}
         >
-          <option value="scenarioA">6 ESP32 Nodes + Congested Wi-Fi Gateway</option>
-          <option value="scenarioB">Multi-Hop Failover with Edge Filtering</option>
+          <option value="">Select a preset scenario...</option>
+          {groupedPresets.map(([category, entries]) => (
+            <optgroup key={category} label={category}>
+              {entries.map((entry) => (
+                <option key={entry.key} value={entry.key}>
+                  {entry.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
         </select>
         <button
           type="button"

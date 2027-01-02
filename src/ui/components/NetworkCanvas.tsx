@@ -207,6 +207,23 @@ export const NetworkCanvas: React.FC = () => {
         />
         <Controls />
       </ReactFlow>
+      {!currentScenario && (
+        <div
+          data-testid="empty-canvas-hint"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            color: 'var(--text-muted)',
+            fontSize: 13,
+          }}
+        >
+          Describe a scenario with Gemini or select a reference preset to begin.
+        </div>
+      )}
     </div>
   );
 };

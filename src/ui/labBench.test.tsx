@@ -101,6 +101,14 @@ const mockDiagnosis: DiagnosisResponse = {
 };
 
 describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
+  it('starts with a blank canvas and no scenario loaded', () => {
+    const initial = useSimStore.getInitialState();
+    expect(initial.currentScenario).toBeNull();
+    expect(initial.scenarioA).toBeNull();
+    expect(initial.scheduledFaults).toHaveLength(0);
+    expect(Object.keys(initial.liveNodes)).toHaveLength(0);
+  });
+
   beforeEach(() => {
     useSimStore.getState()._setControllerFactory(null);
     useSimStore.getState().loadScenario(makeFastScenario(), { experiment: 'A' });
@@ -293,8 +301,18 @@ describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
     expect(screen.getByTestId('export-controls')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export Complete JSON' })).toBeEnabled();
 
-    // Preset selection loads Scenario A
-    const presetSelect = screen.getByLabelText('Select preset scenario');
+    // Preset selection lists all 12 presets and loads Scenario A + new presets cleanly
+    const presetSelect = screen.getByLabelText('Select preset scenario') as HTMLSelectElement;
+    // 1 placeholder + 12 presets = 13 options
+    expect(presetSelect.options).toHaveLength(13);
+
+    fireEvent.change(presetSelect, { target: { value: 'preset7_warehouse_tiebreak' } });
+    expect(useSimStore.getState().currentScenario?.name).toBe(
+      'Automated Warehouse Dual-Path Tie-Break',
+    );
+    expect(useSimStore.getState().currentScenario?.seed).toBe(512);
+    expect(useSimStore.getState().currentScenario?.durationSec).toBe(75);
+
     fireEvent.change(presetSelect, { target: { value: 'scenarioA' } });
     expect(useSimStore.getState().currentScenario?.name).toBe(
       scenarioA_CongestedWifiGateway.name,

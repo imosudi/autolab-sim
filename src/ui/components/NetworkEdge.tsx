@@ -75,6 +75,10 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
           ? '#F59E0B'
           : '#38BDF8';
 
+    const isReverse = targetX < sourceX - 20;
+    const isForward = targetX > sourceX + 20;
+    const pillOffsetY = isReverse ? 14 : isForward ? -10 : 0;
+
     return (
       <>
         <BaseEdge
@@ -115,7 +119,7 @@ export const NetworkEdgeComponent: React.FC<EdgeProps<AutoLabFlowEdge>> = memo(
             title={`${medium.toUpperCase()} · ${bandwidthKbps} kbps · ${latencyMs} ms · ${Math.round(packetLoss * 100)}% loss`}
             style={{
               position: 'absolute',
-              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY + pillOffsetY}px)`,
               zIndex: 20,
             }}
           >

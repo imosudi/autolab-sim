@@ -7,7 +7,6 @@ import {
   type SimulationResult,
   type SimulationSession,
 } from '../core/engine';
-import { scenarioA_CongestedWifiGateway } from '../core/examples';
 import { ScenarioSchema, type Scenario, type ScheduledFault } from '../core/schema';
 import { validateScenarioTopology } from '../core/validator';
 import {
@@ -742,20 +741,18 @@ export const useSimStore = create<SimStore>((set, get) => {
     return activeController;
   };
 
-  const initialScenario = scenarioA_CongestedWifiGateway;
-
   return {
-    currentScenario: initialScenario,
-    scenarioA: initialScenario,
+    currentScenario: null,
+    scenarioA: null,
     scenarioB: null,
 
     simulationState: 'idle',
     speedMultiplier: 1,
     virtualTimeMs: 0,
-    durationMs: initialScenario.durationSec * 1000,
+    durationMs: 0,
 
-    liveNodes: buildInitialNodeStates(initialScenario),
-    liveLinks: buildInitialLinkStates(initialScenario),
+    liveNodes: {},
+    liveLinks: {},
     liveSnapshot: null,
     activePackets: [],
 
@@ -764,7 +761,7 @@ export const useSimStore = create<SimStore>((set, get) => {
     activeExperiment: 'A',
 
     injectedFaults: [],
-    scheduledFaults: [...initialScenario.faults],
+    scheduledFaults: [],
 
     diagnosis: null,
     appliedPatch: null,
