@@ -9,7 +9,7 @@
 Natural-language-driven discrete-event IoT & edge network simulator with live fault injection, AI root-cause diagnosis, and A/B experiments.
 
 - **Live App:** `[LIVE_APP_URL]`
-- **Demo Video:** `[DEMO_VIDEO_URL]`
+- **Demo Video:** https://youtu.be/12crCIKG_7s
 - **Public Repository:** https://github.com/imosudi/autolab-sim
 
 <p align="center">

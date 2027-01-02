@@ -20,7 +20,7 @@ import { applyTieredLayout } from './utils/layout';
 import './styles/lab-bench.css';
 
 export const REPO_URL = 'https://github.com/imosudi/autolab-sim';
-export const DEMO_VIDEO_URL = 'https://example.com/autolab-demo';
+export const DEMO_VIDEO_URL = 'https://youtu.be/12crCIKG_7s';
 
 const DEFAULT_LEFT_WIDTH = 290;
 const MIN_LEFT_WIDTH = 220;
