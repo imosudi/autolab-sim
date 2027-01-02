@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ExternalLink, Info, PlayCircle } from 'lucide-react';
 import logoSymbolUrl from '../../branding/identity/logo-symbol.svg';
 import { REFERENCE_PRESETS } from '../core/examples';
@@ -22,13 +22,71 @@ import './styles/lab-bench.css';
 export const REPO_URL = 'https://github.com/imosudi/autolab-sim';
 export const DEMO_VIDEO_URL = 'https://example.com/autolab-demo';
 
+const DEFAULT_LEFT_WIDTH = 290;
+const MIN_LEFT_WIDTH = 220;
+const MAX_LEFT_WIDTH = 480;
+
+const DEFAULT_RIGHT_WIDTH = 360;
+const MIN_RIGHT_WIDTH = 260;
+const MAX_RIGHT_WIDTH = 560;
+
+const MIN_CANVAS_WIDTH = 320;
+const DIVIDER_WIDTH = 5;
+
 type RightTab = 'analysis' | 'compare' | 'events' | 'export';
 
 export const App: React.FC = () => {
   const [rightTab, setRightTab] = useState<RightTab>('analysis');
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => !isWelcomeDismissed());
   const [welcomeTab, setWelcomeTab] = useState<WelcomeModalTab>('overview');
+  const [leftPaneWidth, setLeftPaneWidth] = useState<number>(DEFAULT_LEFT_WIDTH);
+  const [rightPaneWidth, setRightPaneWidth] = useState<number>(DEFAULT_RIGHT_WIDTH);
+  const [activeDivider, setActiveDivider] = useState<'left' | 'right' | null>(null);
   const promptTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!activeDivider) return;
+
+    const handlePointerMove = (event: PointerEvent): void => {
+      const workspace = workspaceRef.current;
+      if (!workspace) return;
+      const rect = workspace.getBoundingClientRect();
+
+      if (activeDivider === 'left') {
+        const maxAllowed = Math.min(
+          MAX_LEFT_WIDTH,
+          rect.width - rightPaneWidth - MIN_CANVAS_WIDTH - DIVIDER_WIDTH * 2,
+        );
+        const clamped = Math.max(
+          MIN_LEFT_WIDTH,
+          Math.min(Math.max(MIN_LEFT_WIDTH, maxAllowed), Math.round(event.clientX - rect.left)),
+        );
+        setLeftPaneWidth(clamped);
+      } else {
+        const maxAllowed = Math.min(
+          MAX_RIGHT_WIDTH,
+          rect.width - leftPaneWidth - MIN_CANVAS_WIDTH - DIVIDER_WIDTH * 2,
+        );
+        const clamped = Math.max(
+          MIN_RIGHT_WIDTH,
+          Math.min(Math.max(MIN_RIGHT_WIDTH, maxAllowed), Math.round(rect.right - event.clientX)),
+        );
+        setRightPaneWidth(clamped);
+      }
+    };
+
+    const handlePointerUp = (): void => {
+      setActiveDivider(null);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [activeDivider, leftPaneWidth, rightPaneWidth]);
 
   const currentScenario = useSimStore((s) => s.currentScenario);
   const activeExperiment = useSimStore((s) => s.activeExperiment);
@@ -136,9 +194,66 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      <main className="lab-workspace">
+      <main
+        ref={workspaceRef}
+        className={`lab-workspace${activeDivider ? ' resizing' : ''}`}
+        style={{
+          gridTemplateColumns: `${leftPaneWidth}px ${DIVIDER_WIDTH}px 1fr ${DIVIDER_WIDTH}px ${rightPaneWidth}px`,
+        }}
+      >
         <ScenarioPromptBar promptInputRef={promptTextareaRef} />
+
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize left scenario panel"
+          aria-valuenow={leftPaneWidth}
+          aria-valuemin={MIN_LEFT_WIDTH}
+          aria-valuemax={MAX_LEFT_WIDTH}
+          tabIndex={0}
+          title="Drag to resize left panel (double-click to reset)"
+          data-testid="left-pane-divider"
+          className={`pane-divider${activeDivider === 'left' ? ' dragging' : ''}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setActiveDivider('left');
+          }}
+          onDoubleClick={() => setLeftPaneWidth(DEFAULT_LEFT_WIDTH)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              setLeftPaneWidth((w) => Math.min(MAX_LEFT_WIDTH, w + 20));
+            } else if (e.key === 'ArrowLeft') {
+              setLeftPaneWidth((w) => Math.max(MIN_LEFT_WIDTH, w - 20));
+            }
+          }}
+        />
+
         <NetworkCanvas />
+
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize right analysis panel"
+          aria-valuenow={rightPaneWidth}
+          aria-valuemin={MIN_RIGHT_WIDTH}
+          aria-valuemax={MAX_RIGHT_WIDTH}
+          tabIndex={0}
+          title="Drag to resize right panel (double-click to reset)"
+          data-testid="right-pane-divider"
+          className={`pane-divider${activeDivider === 'right' ? ' dragging' : ''}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            setActiveDivider('right');
+          }}
+          onDoubleClick={() => setRightPaneWidth(DEFAULT_RIGHT_WIDTH)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') {
+              setRightPaneWidth((w) => Math.min(MAX_RIGHT_WIDTH, w + 20));
+            } else if (e.key === 'ArrowRight') {
+              setRightPaneWidth((w) => Math.max(MIN_RIGHT_WIDTH, w - 20));
+            }
+          }}
+        />
 
         <aside className="lab-panel lab-panel-right">
           <div className="tab-bar">

@@ -488,6 +488,23 @@ describe('Phase 3: Zustand Store, Simulation Integration & UI', () => {
     act(() => {
       useSimStore.getState().pauseSim();
     });
+
+    // 7. Draggable vertical pane dividers resize and double-click reset cleanly
+    const leftDivider = screen.getByTestId('left-pane-divider');
+    const rightDivider = screen.getByTestId('right-pane-divider');
+    expect(leftDivider).toHaveAttribute('aria-valuenow', '290');
+    expect(rightDivider).toHaveAttribute('aria-valuenow', '360');
+
+    fireEvent.keyDown(leftDivider, { key: 'ArrowRight' });
+    expect(leftDivider).toHaveAttribute('aria-valuenow', '310');
+    fireEvent.doubleClick(leftDivider);
+    expect(leftDivider).toHaveAttribute('aria-valuenow', '290');
+
+    fireEvent.keyDown(rightDivider, { key: 'ArrowLeft' });
+    expect(rightDivider).toHaveAttribute('aria-valuenow', '380');
+    fireEvent.doubleClick(rightDivider);
+    expect(rightDivider).toHaveAttribute('aria-valuenow', '360');
+
     view2.unmount();
   });
 });
